@@ -1,9 +1,10 @@
 """Configuration for Idlang Translator Service models and settings."""
 
 import os
-import torch
-
-DEVICE = os.getenv("DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = os.getenv("DEVICE")
+if not DEVICE:
+    import torch
+    DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 # ---------------------------------------------------------------------------

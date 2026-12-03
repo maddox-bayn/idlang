@@ -34,3 +34,16 @@ jobs:
       - run: go test ./...
       - run: go vet ./...
       - run: go build ./...
+  python:
+    runs-on: ubuntu-latest
+    env:
+      DEVICE: cpu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install fastapi httpx python-multipart pytest
+      - run: python -m pytest translator_service/tests
+      - run: python -m unittest discover -s data_pipeline
+      - run: python -m unittest discover -s training

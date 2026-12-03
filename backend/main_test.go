@@ -155,9 +155,12 @@ func TestPlaceholderEntriesAreNotServed(t *testing.T) {
 		t.Error("real entry should be usable")
 	}
 
+	savedIndex := dictionaryIndex
+	defer func() { dictionaryIndex = savedIndex }()
 	saved := dict
 	defer func() { dict = saved }()
 	dict = dictionary{"animals": {"bird": {Idoma: idomaPlaceholder}}}
+	dictionaryIndex = buildDictionaryIndex(dict)
 
 	if resp := lookupDictionary("bird", "English", "Idoma"); resp != nil {
 		t.Errorf("placeholder entry was served as a translation: %q", resp.Translation)
@@ -168,9 +171,12 @@ func TestPlaceholderEntriesAreNotServed(t *testing.T) {
 // asked for. Previously an Idoma -> English request for "water" matched the
 // English key and answered with the Idoma word.
 func TestDictionaryLookupRespectsDirection(t *testing.T) {
+	savedIndex := dictionaryIndex
+	defer func() { dictionaryIndex = savedIndex }()
 	saved := dict
 	defer func() { dict = saved }()
 	dict = dictionary{"core_vocabulary": {"water": {Idoma: "Ennkpo"}}}
+	dictionaryIndex = buildDictionaryIndex(dict)
 
 	resp := lookupDictionary("water", "English", "Idoma")
 	if resp == nil || resp.Translation != "Ennkpo" {
@@ -204,9 +210,12 @@ func TestV3DictionaryAnswersWhatTheModelMisses(t *testing.T) {
 		t.Fatalf("idoma_dictionary_v3.json failed to load: %v", err)
 	}
 
+	savedIndex := dictionaryIndex
+	defer func() { dictionaryIndex = savedIndex }()
 	saved := dict
 	defer func() { dict = saved }()
 	dict = loaded
+	dictionaryIndex = buildDictionaryIndex(dict)
 
 	usable, placeholders := countEntries(dict)
 	if placeholders != 0 {
@@ -272,9 +281,12 @@ func TestCorpusMergeAddedTheWordsCurationNeverReached(t *testing.T) {
 		t.Fatalf("idoma_dictionary_v3.json failed to load: %v", err)
 	}
 
+	savedIndex := dictionaryIndex
+	defer func() { dictionaryIndex = savedIndex }()
 	saved := dict
 	defer func() { dict = saved }()
 	dict = loaded
+	dictionaryIndex = buildDictionaryIndex(dict)
 
 	for english, want := range map[string]string{
 		"school":   "In'okpa",
@@ -330,9 +342,12 @@ func TestMergePreferredTheToneMarkedForm(t *testing.T) {
 		t.Fatalf("idoma_dictionary_v3.json failed to load: %v", err)
 	}
 
+	savedIndex := dictionaryIndex
+	defer func() { dictionaryIndex = savedIndex }()
 	saved := dict
 	defer func() { dict = saved }()
 	dict = loaded
+	dictionaryIndex = buildDictionaryIndex(dict)
 
 	for english, want := range map[string]string{
 		"house":  "Olé",    // beat the bare "ole"

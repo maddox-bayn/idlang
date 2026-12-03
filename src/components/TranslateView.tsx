@@ -84,6 +84,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
     setTranscription,
     setTranslation,
     setSynthesizedAudio,
+    voiceWarning,
     addToHistory,
     clearAudio,
   } = useTranslationStore();
@@ -214,7 +215,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
       if (controller.signal.aborted) return;
       setTranscription(data.transcription.transcription);
       setTranslation(data.translation);
-      setSynthesizedAudio(data.audio ? `data:audio/wav;base64,${data.audio}` : null);
+      setSynthesizedAudio(data.audio ? `data:audio/wav;base64,${data.audio}` : null, data.voiceWarning);
       addToHistory(data.translation, data.transcription.transcription);
       trialCompleted();
     } catch (err) {
@@ -433,6 +434,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
               {translation.explanation}
             </p>
           )}
+          {Boolean(translation.alternatives?.length) && <p>Other meanings: {translation.alternatives?.join(", ")}</p>}
           {translation.warning && (
             <p className="mt-3 rounded-md border border-amber-700/40 bg-amber-900/20 px-3 py-2 text-xs text-amber-300">
               {translation.warning}
@@ -442,8 +444,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
 
             <p className="mt-2 text-xs text-neutral-500">
               Model: {translation.model}
-              {typeof translation.confidence === "number" &&
-                ` | Confidence: ${Math.round(translation.confidence * 100)}%`}
+
             </p>
           )}
 
@@ -453,6 +454,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
               <label className="text-xs font-medium uppercase tracking-widest text-neutral-300">
                 Synthesized Speech
               </label>
+              {voiceWarning && <p role="note" className="my-2 text-sm text-amber-300">{voiceWarning}</p>}
               <AudioPlayer audioUrl={synthesizedAudio} className="mt-2 w-full" />
             </div>
           )}

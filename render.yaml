@@ -3,7 +3,8 @@
 #
 # Deploy: Render dashboard -> New -> Blueprint -> point at this repo.
 #
-# NO MANUAL STEPS. This is a change from the previous version of this file, which
+# The dictionary needs no manual upload. Supply the Turso URL and token when
+# applying this blueprint. The bundled dictionary is a change from the previous version of this file, which
 # required backend/idoma_dictionary_v3.json to be pasted in by hand as a Render
 # Secret File because the dictionary was gitignored.
 # ---------------------------------------------------------------------------
@@ -48,8 +49,12 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     plan: free
-    healthCheckPath: /health
+    healthCheckPath: /ready
     envVars:
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
       # The Space serves both /translate and /api/translate, and callPythonNMT
       # appends /translate -- so no /api suffix here.
       - key: TRANSLATOR_URL

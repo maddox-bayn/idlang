@@ -143,3 +143,7 @@ tsconfig.*.tsbuildinfo
 # Browser test artifacts
 playwright-report/
 test-results/
+
+# SQLite runtime sidecars
+*.db-wal
+*.db-shm

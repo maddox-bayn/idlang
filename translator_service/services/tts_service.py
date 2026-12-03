@@ -182,10 +182,9 @@ class TTSService:
             return None
         if self.idoma_model is not None:
             return None
-        detail = f" ({self.idoma_tts_error})" if self.idoma_tts_error else ""
         return (
             "Audio was synthesized with the English voice: no Idoma TTS model is "
-            f"configured, so the pronunciation is not authentic Idoma{detail}"
+            "configured, so the pronunciation is not authentic Idoma."
         )
 
     def synthesize(

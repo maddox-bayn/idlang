@@ -41,6 +41,9 @@ services:
     environment:
       - TRANSLATOR_URL=http://translator:5005
       - PORT=8080
+      - DATABASE_PATH=/data/idlang.db
+    volumes:
+      - backend_data:/data
     depends_on:
       - translator
     networks:
@@ -88,6 +91,7 @@ services:
 
 volumes:
   model_cache:
+  backend_data:
 
 networks:
   idlang-network:

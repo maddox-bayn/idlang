@@ -21,6 +21,8 @@ export interface Lesson {
 export interface TranslateResponse {
   translation: string;
   explanation?: string;
+  source?: "dictionary" | "model";
+  alternatives?: string[];
   model?: string;
   confidence?: number;
   source_lang?: string;
@@ -43,6 +45,7 @@ export interface FullPipelineResponse {
   translation: TranslateResponse;
   audio?: string;
   audioFormat?: string;
+  voiceWarning?: string;
   timestamp?: string;
 }
 
