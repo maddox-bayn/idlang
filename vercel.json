@@ -13,7 +13,7 @@
       "destination": "https://idlang-backend.onrender.com/uploads/:path*"
     },
     {
-      "source": "/((?!api/|uploads/).*)",
+      "source": "/((?!api/|uploads/|favicon[.]png$).*)",
       "destination": "/index.html"
     }
   ],
