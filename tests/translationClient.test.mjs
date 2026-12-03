@@ -45,3 +45,15 @@ test('caller cancellation propagates to the request',async()=>{
  controller.abort();
  await assert.rejects(pending,{name:'AbortError'});
 });
+test('voice result retains dictionary alternatives and the substitute voice warning', async () => {
+  globalThis.fetch = async () => Response.json({
+    transcription: { transcription: 'anú', language: 'Idoma' },
+    translation: { translation: 'he', alternatives: ['him', 'she'], source: 'dictionary' },
+    voice_warning: 'Substitute voice', audio: 'YQ==', audio_format: 'wav',
+  });
+  const result = await client.fullPipeline(new Blob(['audio']), 'Idoma');
+  assert.equal(result.translation.source, 'dictionary');
+  assert.deepEqual(result.translation.alternatives, ['him', 'she']);
+  assert.equal(result.translation.confidence, undefined);
+  assert.equal(result.voiceWarning, 'Substitute voice');
+});

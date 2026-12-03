@@ -105,7 +105,8 @@ class TranslateRequest(BaseModel):
 class TranslateResponse(BaseModel):
     translation: str
     model: str
-    confidence: float
+    source: str = "model"
+    confidence: Optional[float] = None
     source_lang: str
     target_lang: str
     timestamp: str
@@ -121,7 +122,18 @@ class SynthesizeRequest(BaseModel):
 async def health_check():
     return {"status": "healthy", "service": "Idlang Translator"}
 
-@router.post("/translate", response_model=TranslateResponse)
+@router.get("/ready")
+def model_readiness():
+    try:
+        service = get_lazy_translation_service()
+        if service.unsupported or service.warning:
+            raise RuntimeError("checkpoint does not support Idoma")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Idoma translation model unavailable")
+    return {"model_ready": True}
+
+
+@router.post("/translate", response_model=TranslateResponse, response_model_exclude_none=True)
 async def translate_text(request: TranslateRequest):
     if not request.text or not request.text.strip():
         raise HTTPException(status_code=400, detail="Text is required")
@@ -139,7 +151,7 @@ async def transcribe_audio(
     source_lang: str = Form(..., description="Source language ('English' or 'Idoma')"),
 ):
     try:
-        audio_data = await audio.read()
+        audio_data = await audio.read(20 * 1024 * 1024 + 1)
         if len(audio_data) > 20 * 1024 * 1024:
             raise HTTPException(status_code=400, detail="Audio file too large (max 20MB)")
 
@@ -183,7 +195,9 @@ async def full_pipeline(
     source_lang: str = Form(..., description="Source language ('English' or 'Idoma')"),
 ):
     try:
-        audio_data = await audio.read()
+        audio_data = await audio.read(20 * 1024 * 1024 + 1)
+        if len(audio_data) > 20 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Audio exceeds 20 MB")
         asr = get_lazy_asr_service()
         transcribe_result = asr.transcribe(audio_data, source_lang)
         if transcribe_result.get("error"):
@@ -209,6 +223,7 @@ async def full_pipeline(
             "translation": {**translate_result, "transcribed_text": transcription},
             "audio": audio_base64,
             "audio_format": "wav",
+            "voice_warning": tts.voice_warning(target_lang),
             "timestamp": transcribe_result["timestamp"],
         }
     except HTTPException:

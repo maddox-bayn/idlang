@@ -74,7 +74,8 @@ export class TranslationClient {
       translation: data.translation,
       explanation: data.explanation,
       model: data.model,
-      confidence: data.confidence,
+      source: data.source,
+      alternatives: data.alternatives,
       warning: data.warning,
     };
   }
@@ -146,9 +147,11 @@ export class TranslationClient {
         timestamp: data.transcription?.timestamp,
       },
       translation: {
-        translation: data.translation?.translation || "Missing from Idlang archives.",
+        translation: data.translation.translation,
         model: data.translation?.model,
-        confidence: data.translation?.confidence || 0,
+        source: data.translation.source,
+        alternatives: data.translation.alternatives,
+        explanation: data.translation.explanation,
         source_lang: data.translation?.source_lang || sourceLang,
         target_lang: data.translation?.target_lang,
         timestamp: data.translation?.timestamp,
@@ -156,6 +159,7 @@ export class TranslationClient {
       },
       audio: data.audio,
       audioFormat: data.audio_format,
+      voiceWarning: data.voice_warning,
       timestamp: data.timestamp,
     };
   }

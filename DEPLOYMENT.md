@@ -574,3 +574,17 @@ disk in plaintext — rotate it.
 Before deploying the Go service, confirm it points to the existing production database. For Turso, set both `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` on the backend. For local SQLite on Render, mount a persistent disk and set `DATABASE_PATH` to a file on that mount. The service refuses to start on Render with neither option. An explicit path on an ephemeral filesystem still loses data.
 
 If the current service uses local SQLite, back up its live database and its `uploads` directory before replacing the instance. Move the data to the persistent store and verify post counts there before switching traffic. New profile photos and uploaded feed attachments live in the database. Legacy disk-only URLs still require the original files. For a missing attachment on an existing post, its author can use the feed’s restore action with the original file.
+
+### Application and model readiness
+
+Set both Turso values when applying the Render blueprint. The Go service exposes
+`/ready` for the database and primary dictionary. A 503 keeps an incomplete
+instance out of rotation. Its existing `/health` endpoint gives dictionary
+diagnostics. Model outages leave dictionary lookup, learning, and library routes
+available. On the Python host, `/health` checks the process and `/ready` loads
+and checks the translation checkpoint. The latter can incur a cold start and
+does not evaluate linguistic quality or the speech models.
+
+Local Compose retains SQLite in the named `backend_data` volume across container
+replacement. An existing installation using a container-local database needs a
+consistent SQLite backup copied into that volume before replacing its backend.

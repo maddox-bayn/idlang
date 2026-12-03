@@ -28,10 +28,15 @@ type TranslateRequest struct {
 }
 
 type TranslateResponse struct {
-	Translation string  `json:"translation"`
-	Explanation string  `json:"explanation,omitempty"`
-	Model       string  `json:"model,omitempty"`
-	Confidence  float64 `json:"confidence,omitempty"`
+	SourceLang      string   `json:"source_lang,omitempty"`
+	TargetLang      string   `json:"target_lang,omitempty"`
+	TranscribedText string   `json:"transcribed_text,omitempty"`
+	Timestamp       string   `json:"timestamp,omitempty"`
+	Translation     string   `json:"translation"`
+	Explanation     string   `json:"explanation,omitempty"`
+	Model           string   `json:"model,omitempty"`
+	Source          string   `json:"source,omitempty"`
+	Alternatives    []string `json:"alternatives,omitempty"`
 	// Warning is forwarded from the Python service when the loaded checkpoint
 	// cannot genuinely produce Idoma, so the UI can say so instead of
 	// presenting untranslated text as a translation.
@@ -160,6 +165,7 @@ func main() {
 		dictionaryFirst = !strings.EqualFold(v, "false") && v != "0"
 	}
 
+	dictionaryIndex = buildDictionaryIndex(dict)
 	usable, placeholders := countEntries(dict)
 	log.Printf("Loaded %d categories from %s: %d usable entries, %d skipped as placeholders",
 		len(dict), dictSource, usable, placeholders)
@@ -215,6 +221,7 @@ func main() {
 	mux.HandleFunc("/api/transcribe", translationAccess(false, proxyAudioToTranslator("/transcribe")))
 	mux.HandleFunc("/api/pipeline", translationAccess(true, proxyAudioToTranslator("/pipeline")))
 	mux.HandleFunc("/health", handleHealth)
+	mux.HandleFunc("/ready", handleReady)
 
 	// --- Auth. Identity is established here and nowhere else. ---
 	mux.HandleFunc("/api/auth/signup", handleSignup)
@@ -395,7 +402,14 @@ func proxyAudioToTranslator(upstreamPath string) http.HandlerFunc {
 
 		// Audio + model inference is slow; allow well beyond the text timeout.
 		client := &http.Client{Timeout: 120 * time.Second}
-		upstream := translatorBaseURL() + upstreamPath
+		ctx, cancel := context.WithTimeout(r.Context(), 120*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
+		path := upstreamPath
+		if path == "/pipeline" {
+			path = "/transcribe"
+		}
+		upstream := translatorBaseURL() + path
 
 		req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, upstream, r.Body)
 		if err != nil {
@@ -421,6 +435,10 @@ func proxyAudioToTranslator(upstreamPath string) http.HandlerFunc {
 		}
 		defer resp.Body.Close()
 
+		if upstreamPath == "/pipeline" && resp.StatusCode == 200 {
+			finishVoiceTranslation(w, r, resp.Body)
+			return
+		}
 		w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
 		w.WriteHeader(resp.StatusCode)
 		if _, err := io.Copy(w, resp.Body); err != nil {
@@ -723,28 +741,28 @@ func handleTranslate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 1. First, try case-insensitive dictionary lookup
-	if dictionaryFirst {
-		if resp := lookupDictionary(req.Text, req.SourceLang, req.TargetLang); resp != nil {
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(resp)
-			return
-		}
-	}
-
-	// 2. Not in dictionary — try Python NMT service
-	resp, err := callPythonNMT(r.Context(), req.Text, req.SourceLang, req.TargetLang)
-	if err == nil && resp != nil && strings.TrimSpace(resp.Translation) != "" {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp)
+	result, err := resolveTranslation(r.Context(), req.Text, req.SourceLang, req.TargetLang)
+	if err != nil {
+		writeError(w, 503, "Translation service is unavailable. Please try again.")
 		return
 	}
-	log.Printf("Python NMT failed: %v", err)
+	writeJSON(w, 200, result)
+}
 
-	// Failed inference must remain an error so guest quota can be refunded.
-	// The former gateway fallback ignored translation direction and could emit
-	// two JSON documents, including an archive placeholder with HTTP 200.
-	writeError(w, http.StatusServiceUnavailable, "Translation service is unavailable. Please try again.")
+func resolveTranslation(ctx context.Context, text, source, target string) (*TranslateResponse, error) {
+	if dictionaryFirst {
+		if result := lookupDictionary(text, source, target); result != nil {
+			return result, nil
+		}
+	}
+	result, err := callPythonNMT(ctx, text, source, target)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(result.Translation) == "" {
+		return nil, errors.New("empty model translation")
+	}
+	return result, nil
 }
 
 // idomaPlaceholder is the filler that filled half of the deleted
@@ -771,43 +789,20 @@ func usableEntry(entry WordEntry) bool {
 // direction entirely, so an Idoma -> English request for "water" matched the
 // English key and answered "Ennkpo" — the source language's own word.
 func lookupDictionary(text, sourceLang, targetLang string) *TranslateResponse {
-	text = strings.TrimSpace(text)
-	if text == "" {
+	index := dictionaryIndex.forward
+	if sourceLang == "Idoma" {
+		index = dictionaryIndex.reverse
+	}
+	hits := index[dictionaryKey(text)]
+	if len(hits) == 0 {
 		return nil
 	}
-	reverse := sourceLang == "Idoma" || targetLang == "English"
-
-	for category, words := range dict {
-		for english, entry := range words {
-			if !usableEntry(entry) {
-				continue
-			}
-
-			var from, to string
-			if reverse {
-				from, to = entry.Idoma, english
-			} else {
-				from, to = english, entry.Idoma
-			}
-			if !strings.EqualFold(text, strings.TrimSpace(from)) {
-				continue
-			}
-
-			explanation := fmt.Sprintf("Found in dictionary [%s]: '%s' translates to '%s'", category, from, to)
-			if entry.Tone != "" {
-				explanation += fmt.Sprintf(" (tone: %s)", entry.Tone)
-			}
-			if entry.POS != "" {
-				explanation += fmt.Sprintf(" [%s]", entry.POS)
-			}
-			return &TranslateResponse{
-				Translation: to,
-				Explanation: explanation,
-			}
-		}
+	first := hits[0]
+	result := &TranslateResponse{SourceLang: sourceLang, TargetLang: targetLang, Source: "dictionary", Translation: first.word, Explanation: first.description}
+	for _, hit := range hits[1:] {
+		result.Alternatives = append(result.Alternatives, hit.word)
 	}
-
-	return nil
+	return result
 }
 
 // Keep cold inference requests from consuming unlimited gateway resources.
@@ -860,10 +855,10 @@ func callPythonNMT(ctx context.Context, text, sourceLang, targetLang string) (*T
 	}
 
 	type PythonResponse struct {
-		Translation string  `json:"translation"`
-		Model       string  `json:"model,omitempty"`
-		Confidence  float64 `json:"confidence,omitempty"`
-		Warning     string  `json:"warning,omitempty"`
+		Translation string `json:"translation"`
+		Model       string `json:"model,omitempty"`
+
+		Warning string `json:"warning,omitempty"`
 	}
 
 	var pr PythonResponse
@@ -880,11 +875,12 @@ func callPythonNMT(ctx context.Context, text, sourceLang, targetLang string) (*T
 	}
 
 	return &TranslateResponse{
+		SourceLang: sourceLang, TargetLang: targetLang,
 		Translation: pr.Translation,
 		Model:       pr.Model,
-		Confidence:  pr.Confidence,
+		Source:      "model",
 		Warning:     pr.Warning,
-		Explanation: fmt.Sprintf("Translation via %s (confidence: %.0f%%)", pr.Model, pr.Confidence*100),
+		Explanation: "Model translation",
 	}, nil
 }
 

@@ -27,6 +27,7 @@ interface TranslationState {
   transcription: string;
   translation: TranslateResponse | null;
   synthesizedAudio: string | null;
+  voiceWarning?: string;
 
   // History
   history: HistoryEntry[];
@@ -43,7 +44,7 @@ interface TranslationState {
   clearAudio: () => void;
   setTranscription: (transcription: string) => void;
   setTranslation: (translation: TranslateResponse | null) => void;
-  setSynthesizedAudio: (audio: string | null) => void;
+  setSynthesizedAudio: (audio: string | null, voiceWarning?: string) => void;
   setError: (error: string | null) => void;
   clearTranslation: () => void;
 
@@ -90,7 +91,7 @@ export const useTranslationStore = create<TranslationState>((set, get) => ({
   clearAudio: () => set({ audioBlob: null, synthesizedAudio: null, transcription: '' }),
   setTranscription: (transcription) => set({ transcription, error: null }),
   setTranslation: (translation) => set({ translation, error: null }),
-  setSynthesizedAudio: (audio) => set({ synthesizedAudio: audio, error: null }),
+  setSynthesizedAudio: (audio, voiceWarning) => set({ synthesizedAudio: audio, voiceWarning, error: null }),
   setError: (error) => set({ error }),
 
   clearTranslation: () => set({ translation: null, transcription: '', synthesizedAudio: null }),

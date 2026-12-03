@@ -151,7 +151,6 @@ class TranslationService:
             return {
                 "translation": translation,
                 "model": "NLLB-200",
-                "confidence": 0.87,  # Placeholder - model doesn't provide per-token confidence
                 "source_lang": source_lang,
                 "target_lang": target_lang,
                 "timestamp": datetime.datetime.now().isoformat(),

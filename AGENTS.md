@@ -14,4 +14,4 @@ This is a Vite + React SPA with a Go backend for the Idlang Idoma language learn
 ## Key conventions
 - Red (#dc2626) & Black (#000) aesthetic
 - Serif fonts for headings, sans-serif for UI
-- Mock data in `src/data/mockData.ts` is primary; Go/OmniRoute is fallback
+- Go owns identity, curriculum, social data, library access, and translation routing. Text and voice share dictionary-first lookup, followed by Python inference on a miss. Frontend fixtures support previews and tests.

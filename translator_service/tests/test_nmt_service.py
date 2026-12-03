@@ -25,7 +25,7 @@ class TestTranslationService:
         assert result["model"] == "NLLB-200"
         assert result["source_lang"] == "English"
         assert result["target_lang"] == "Idoma"
-        assert result["confidence"] > 0
+        assert "confidence" not in result
 
     def test_translate_idoma_to_english(self, service):
         """Test translating Idoma to English."""
