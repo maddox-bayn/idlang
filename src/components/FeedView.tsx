@@ -36,6 +36,13 @@ export default function FeedView({ currentUser }: FeedViewProps) {
   const [mediaType, setMediaType] = useState<"text" | "image" | "audio" | "video">("text");
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState("");
+  useEffect(() => {
+    if (!mediaFile || mediaType !== "video" || !showCreateModal) { setVideoPreview(""); return; }
+    const url = URL.createObjectURL(mediaFile);
+    setVideoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [mediaFile, mediaType, showCreateModal]);
   const [creating, setCreating] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -96,7 +103,8 @@ export default function FeedView({ currentUser }: FeedViewProps) {
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newContent.trim()) return;
+    if (creating || (mediaType === "text" && !newContent.trim())) return;
+    if (mediaFile && mediaFile.size > 25 * 1024 * 1024) { setPostError("Choose a file of 25 MB or less."); return; }
     if (mediaType !== "text" && !mediaFile && !mediaUrl.trim()) {
       setPostError("Add a media URL or upload a file for this resource type.");
       return;
@@ -416,12 +424,12 @@ export default function FeedView({ currentUser }: FeedViewProps) {
 
               <div>
                 <label htmlFor="post-content" className="block text-xs font-semibold uppercase tracking-wider text-red-400 mb-1">
-                  Text / Oral Context (plain text)
+                  {mediaType === "text" ? "Post text" : "Caption (optional)"}
                 </label>
                 <textarea
                   id="post-content"
                   rows={4}
-                  required
+                  required={mediaType === "text"}
                   value={newContent}
                   autoFocus
                   onChange={(e) => setNewContent(e.target.value)}
@@ -476,6 +484,7 @@ export default function FeedView({ currentUser }: FeedViewProps) {
               {mediaType !== "text" && <div>
                 <label htmlFor="post-media-file" className="block text-xs font-semibold uppercase tracking-wider text-red-400 mb-1">Upload a {mediaType} file (optional, max 25 MB)</label>
                 <input id="post-media-file" type="file" accept={mediaType === "image" ? "image/jpeg,image/png,image/webp" : mediaType === "audio" ? "audio/mpeg,audio/ogg,audio/wav,audio/mp4" : "video/mp4,video/webm"} onChange={(e) => { setMediaFile(e.target.files?.[0] || null); if (e.target.files?.[0]) setMediaUrl(""); }} className="block w-full text-xs text-neutral-300 file:mr-3 file:rounded file:border-0 file:bg-red-900 file:px-3 file:py-2 file:text-red-100" />
+                {videoPreview && <video className="mt-2 max-h-64 w-full" src={videoPreview} controls playsInline preload="metadata" aria-label="Selected video preview" />}
                 {mediaFile && <p className="mt-1 text-xs text-neutral-400">Selected: {mediaFile.name}</p>}
               </div>}
 
@@ -490,7 +499,7 @@ export default function FeedView({ currentUser }: FeedViewProps) {
                 </button>
                 <button
                   type="submit"
-                  disabled={creating || !newContent.trim()}
+                  disabled={creating || (mediaType === "text" ? !newContent.trim() : !mediaFile && !mediaUrl.trim())}
                   className="rounded-lg bg-red-800 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-red-100 shadow hover:bg-red-700 disabled:opacity-50"
                 >
                   {creating ? "Publishing..." : "Publish to Feed"}

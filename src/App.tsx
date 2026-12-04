@@ -46,7 +46,11 @@ export default function App() {
   const [loadingAuth, setLoadingAuth] = useState(true);
 
   // Modals state
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("reset-password") || "");
+  const [showAuthModal, setShowAuthModal] = useState(Boolean(recoveryToken));
+  useEffect(() => {
+    if (recoveryToken) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, [recoveryToken]);
   const [authInitialMode, setAuthInitialMode] = useState<"login" | "signup">("login");
   const [selectedProfileUserId, setSelectedProfileUserId] = useState<string | null>(null);
   const [showConnectionsModal, setShowConnectionsModal] = useState(false);
@@ -229,7 +233,8 @@ export default function App() {
         key={authInitialMode}
         isOpen={true}
         initialMode={authInitialMode}
-        onClose={() => setShowAuthModal(false)}
+        resetToken={recoveryToken}
+        onClose={() => {setShowAuthModal(false); setRecoveryToken("");}}
         onSuccess={(user) => {
           setCurrentUser(user);
           refreshConnectionsCount();

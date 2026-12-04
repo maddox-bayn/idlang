@@ -192,8 +192,8 @@ func handleCreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	content = strings.TrimSpace(content)
-	if content == "" {
-		writeError(w, http.StatusBadRequest, "Write something before posting.")
+	if content == "" && (mediaURL == "" || mediaType == "" || mediaType == "text") {
+		writeError(w, http.StatusBadRequest, "Write something or attach media before posting.")
 		return
 	}
 	if len(content) > 2000 {

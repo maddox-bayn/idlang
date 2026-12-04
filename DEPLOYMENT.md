@@ -588,3 +588,12 @@ does not evaluate linguistic quality or the speech models.
 Local Compose retains SQLite in the named `backend_data` volume across container
 replacement. An existing installation using a container-local database needs a
 consistent SQLite backup copied into that volume before replacing its backend.
+
+### Password reset email
+
+On the Go backend set `RESEND_API_KEY` to an email-sending API key and
+`PASSWORD_RESET_FROM` to a sender on your verified Resend domain. Restart the
+backend after updating its environment. Links open the production Idlang site
+and expire after 30 minutes. With no sender configured, the request endpoint
+returns a service-unavailable response. Verify delivery with a team-owned
+account after configuring the sender.

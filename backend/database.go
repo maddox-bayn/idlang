@@ -247,6 +247,7 @@ var migrations = []migrationFunc{
 	migrateAdminActivity,
 	migrateCourses,
 	migrateUserAvatars,
+	migratePasswordResets,
 }
 
 func runMigrations(database *sql.DB) error {

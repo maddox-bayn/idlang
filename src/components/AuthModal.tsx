@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { User } from "../types";
-import { loginUser, signupUser, type ApiError } from "../api/socialClient";
+import { loginUser, signupUser, requestPasswordReset, resetPassword, type ApiError } from "../api/socialClient";
 
 interface AuthModalProps {
+  resetToken?: string;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (user: User) => void;
@@ -13,12 +14,35 @@ export default function AuthModal({
   isOpen,
   onClose,
   onSuccess,
-  initialMode = "login",
+  initialMode = "login", resetToken,
 }: AuthModalProps) {
-  const [mode, setMode] = useState<"login" | "signup">(initialMode);
+  const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(resetToken ? "reset" : initialMode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [notice, setNotice] = useState("");
+  const recovery = mode === "forgot" || mode === "reset";
+  async function submitRecovery(event: React.FormEvent) {
+    event.preventDefault();
+    if (loading) return;
+    setError(null); setNotice("");
+    if (mode === "reset" && confirmation !== newPassword) { setError("The passwords must match."); return; }
+    setLoading(true);
+    try {
+      if (mode === "forgot") {
+        await requestPasswordReset(recoveryEmail.trim());
+        setNotice("If an account uses that email, check your inbox and spam folder for a link valid for 30 minutes.");
+      } else {
+        await resetPassword(resetToken || "", newPassword);
+        setNewPassword(""); setConfirmation(""); setLoginPassword(""); setMode("login");
+        setNotice("Password updated. Sign in with your new password.");
+      }
+    } catch (error) { setError(error instanceof Error ? error.message : "Recovery unavailable."); }
+    finally { setLoading(false); }
+  }
   // Login form state
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -146,16 +170,14 @@ export default function AuthModal({
 
         {/* Modal Header */}
         <div className="text-center pt-9 pb-5 border-b border-red-900/40">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-red-500">
-            Idlang Identity & Heritage Network
-          </span>
+          <img src="/favicon.png" alt="" className="mx-auto mb-3 h-12 w-12 rounded-lg" />
           <h2 id="auth-title" className="font-heading text-2xl font-bold tracking-wide text-red-100 mt-1">
-            {mode === "login" ? "Welcome Back, Custodian" : "Join the Guardians of History"}
+            {mode === "login" ? "Welcome back to Idlang" : mode === "forgot" ? "Forgot your password?" : mode === "reset" ? "Choose a new password" : "Create your Idlang account"}
           </h2>
           <p id="auth-description" className="text-sm text-neutral-300 mt-1">
             {mode === "login"
               ? "Sign in to continue translating and access the community."
-              : "Create an account to translate and explore Idoma heritage."}
+              : recovery ? "Recover access to your Idlang account." : "Create an account to translate and explore Idoma heritage."}
           </p>
 
           {/* Mode Tabs */}
@@ -165,7 +187,7 @@ export default function AuthModal({
               disabled={loading}
               aria-pressed={mode === "login"}
               onClick={() => {
-                setMode("login");
+                setNotice(""); setMode("login");
                 setError(null);
               }}
               className={`flex-1 rounded-md py-1.5 text-xs font-semibold uppercase tracking-wider transition-all ${
@@ -181,7 +203,7 @@ export default function AuthModal({
               disabled={loading}
               aria-pressed={mode === "signup"}
               onClick={() => {
-                setMode("signup");
+                setNotice(""); setMode("signup");
                 setError(null);
               }}
               className={`flex-1 rounded-md py-1.5 text-xs font-semibold uppercase tracking-wider transition-all ${
@@ -203,6 +225,20 @@ export default function AuthModal({
           </div>
         )}
 
+        {notice && <p role="status" className="mt-4 rounded-lg bg-neutral-900 p-3 text-sm">{notice}</p>}
+        {recovery && <form onSubmit={submitRecovery} className="mt-6 space-y-4">
+          {mode === "forgot" ? <label className="block">Account email
+            <input className="mt-1 block w-full rounded-lg border border-neutral-700 bg-neutral-900 p-3" type="email" autoComplete="email" required value={recoveryEmail} onChange={e => setRecoveryEmail(e.target.value)} />
+          </label> : <>
+            <label className="block">New password (at least 12 characters)
+              <input className="mt-1 block w-full rounded-lg border border-neutral-700 bg-neutral-900 p-3" type="password" autoComplete="new-password" minLength={12} required value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+            </label>
+            <label className="block">Confirm new password
+              <input className="mt-1 block w-full rounded-lg border border-neutral-700 bg-neutral-900 p-3" type="password" autoComplete="new-password" required value={confirmation} onChange={e => setConfirmation(e.target.value)} />
+            </label>
+          </>}
+          <button disabled={loading} className="w-full rounded-lg bg-red-800 p-3 font-semibold">{loading ? "Please wait…" : mode === "forgot" ? "Email reset link" : "Save new password"}</button>
+        </form>}
         {/* LOGIN FORM */}
         {mode === "login" && (
           <form onSubmit={handleLoginSubmit} className="mt-6 space-y-4">
@@ -240,16 +276,17 @@ export default function AuthModal({
               disabled={loading}
               className="mt-2 w-full rounded-lg bg-red-800 py-2.5 text-xs font-bold uppercase tracking-wider text-red-100 shadow transition-all hover:bg-red-700 active:scale-95 disabled:opacity-50"
             >
-              {loading ? "Authenticating Account..." : "Sign In to Idlang"}
+              {loading ? "Signing in…" : "Sign In to Idlang"}
             </button>
 
+            <button type="button" className="block text-sm text-red-300 underline" disabled={loading} onClick={() => {setRecoveryEmail(loginIdentifier.includes("@") ? loginIdentifier : "");setMode("forgot");setError(null);setNotice("");}}>Forgot password?</button>
             <div className="pt-2 text-center text-xs text-neutral-400">
               Don't have an account yet?{" "}
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => {
-                  setMode("signup");
+                  setNotice(""); setMode("signup");
                   setError(null);
                 }}
                 className="font-semibold text-red-400 hover:text-red-300 underline underline-offset-2"
@@ -385,13 +422,14 @@ export default function AuthModal({
               {loading ? "Registering Profile..." : "Create Ancestral Profile"}
             </button>
 
+            <button type="button" className="block text-sm text-red-300 underline" disabled={loading} onClick={() => {setRecoveryEmail(loginIdentifier.includes("@") ? loginIdentifier : "");setMode("forgot");setError(null);setNotice("");}}>Forgot password?</button>
             <div className="pt-2 text-center text-xs text-neutral-400">
               Already have an account?{" "}
               <button
                 type="button"
                 disabled={loading}
                 onClick={() => {
-                  setMode("login");
+                  setNotice(""); setMode("login");
                   setError(null);
                 }}
                 className="font-semibold text-red-400 hover:text-red-300 underline underline-offset-2"

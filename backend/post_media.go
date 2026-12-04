@@ -114,6 +114,10 @@ func servePostMedia(w http.ResponseWriter, r *http.Request, name string) {
 		writeError(w, 503, "Attachment storage unavailable.")
 		return
 	}
+	if r.URL.Query().Get("format") == "webm" {
+		serveCompatibleVideo(w, r, name, size)
+		return
+	}
 	w.Header().Set("Content-Type", contentTypeForExt(filepath.Ext(name)))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
@@ -143,8 +147,8 @@ func restorePostMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 503, "Storage unavailable.")
 		return
 	}
-	if !strings.HasPrefix(old, "/uploads/media/") || strings.HasPrefix(old, "/uploads/media/db-") {
-		writeError(w, 409, "Only legacy uploads can be restored.")
+	if !strings.HasPrefix(old, "/uploads/media/") {
+		writeError(w, 409, "Only uploaded files can be restored.")
 		return
 	}
 	if !allowRate(w, r, "restore:"+user.ID, 30, time.Hour) {
@@ -156,6 +160,11 @@ func restorePostMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
+	previous := r.FormValue("previous_url")
+	if previous != old && (previous != "" || strings.HasPrefix(old, "/uploads/media/db-")) {
+		writeError(w, 409, "Attachment changed. Refresh the feed.")
+		return
+	}
 	u := readPostUpload(w, r, kind)
 	if u == nil {
 		return
@@ -182,6 +191,10 @@ func restorePostMedia(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := u.save(r.Context(), tx, id); err != nil {
 		writeError(w, 503, "Could not store the attachment.")
+		return
+	}
+	if _, err := tx.ExecContext(r.Context(), "DELETE FROM post_media_chunks WHERE post_id=? AND name=?", id, filepath.Base(old)); err != nil {
+		writeError(w, 503, "Could not replace attachment.")
 		return
 	}
 	if err := tx.Commit(); err != nil {
