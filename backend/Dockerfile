@@ -20,7 +20,7 @@ FROM alpine:latest
 WORKDIR /app
 
 # Install ca-certificates for HTTPS
-RUN apk --no-cache add ca-certificates
+RUN apk --no-cache add ca-certificates ffmpeg
 
 # Copy binary
 COPY --from=builder /app/idlang-backend .

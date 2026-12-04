@@ -45,8 +45,8 @@ async function readJSON(res: Response) {
   return resolveMediaURLs(await res.json());
 }
 
-async function requestJSON<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetchResponse(`${API_BASE}${path}`, { ...init, credentials: "include" });
+async function requestJSON<T>(path: string, init: RequestInit = {}, timeout?: number): Promise<T> {
+  const res = await fetchResponse(`${API_BASE}${path}`, { ...init, credentials: "include" }, timeout);
   const data = await readJSON(res).catch(() => {
     if (res.ok) throw new Error("The service returned an invalid response. Please try again.");
     return {};
@@ -231,8 +231,8 @@ export async function fetchPosts(page = 1, limit = 10, topic = ""): Promise<{ po
   const query = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (topic) query.set("topic", topic);
   const res = await fetchResponse(`${API_BASE}/api/posts?${query}`, {
-    credentials: "include",
-  });
+    credentials: "include", cache: "no-store",
+  }, 65_000);
   const data = await readJSON(res).catch(() => {
     if (res.ok) throw new Error("The feed returned an invalid response. Please try again.");
     return {};
@@ -264,7 +264,7 @@ export async function createPost(post: {
     if (post.tags?.length) form.append("tags", JSON.stringify(post.tags));
     if (post.media_url) form.append("media_url", post.media_url);
     form.append("media_file", post.media_file);
-    return requestJSON("/api/posts", { method: "POST", body: form });
+    return requestJSON("/api/posts", { method: "POST", body: form }, 120_000);
   }
   return requestJSON("/api/posts", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -272,10 +272,11 @@ export async function createPost(post: {
   });
 }
 
-export async function restorePostAttachment(postId: string, file: File): Promise<{ media_url: string }> {
+export async function restorePostAttachment(postId: string, file: File, previousURL: string): Promise<{ media_url: string }> {
   const form = new FormData();
   form.append("media_file", file);
-  return requestJSON(`/api/restore-post-media/${encodeURIComponent(postId)}`, { method: "POST", body: form });
+  form.append("previous_url", previousURL);
+  return requestJSON(`/api/restore-post-media/${encodeURIComponent(postId)}`, { method: "POST", body: form }, 120_000);
 }
 
 export async function deletePost(postId: string): Promise<void> {
@@ -509,4 +510,11 @@ export function decideTask(id: number, status: string, feedback: string) {
 }
 export function removeDocument(book: Book) {
   return requestJSON(`/api/library/${encodeURIComponent(book.id)}/status`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"removed",expected_status:book.status})});
+}
+
+export function requestPasswordReset(email: string) {
+  return requestJSON("/api/auth/forgot-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({email}) });
+}
+export function resetPassword(token: string, password: string) {
+  return requestJSON("/api/auth/reset-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({token,password}) });
 }

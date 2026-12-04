@@ -225,6 +225,8 @@ func main() {
 
 	// --- Auth. Identity is established here and nowhere else. ---
 	mux.HandleFunc("/api/auth/signup", handleSignup)
+	mux.HandleFunc("/api/auth/forgot-password", handleForgotPassword)
+	mux.HandleFunc("/api/auth/reset-password", handleResetPassword)
 	mux.HandleFunc("/api/auth/login", handleLogin)
 	mux.HandleFunc("/api/auth/logout", handleLogout)
 	mux.HandleFunc("/api/auth/me", withUser(handleMe))
