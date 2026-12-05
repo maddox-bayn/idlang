@@ -51,6 +51,8 @@ services:
     plan: free
     healthCheckPath: /ready
     envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://www.idlang.com.ng,https://idlang.com.ng,https://idlang-two.vercel.app
       - key: TURSO_DATABASE_URL
         sync: false
       - key: TURSO_AUTH_TOKEN

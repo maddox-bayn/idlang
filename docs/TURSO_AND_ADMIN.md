@@ -92,8 +92,11 @@ The repository's Vercel deployment proxies `/api/*` and `/uploads/*` to
 `https://idlang-backend.onrender.com`. Its build command clears `VITE_API_URL`
 so requests use the frontend origin and cookies work even when third-party
 cookies are blocked. API responses are not cached. The production frontend is
-`https://idlang-two.vercel.app`; use that exact value for `ALLOWED_ORIGINS` on
-Render. The admin URL is `https://idlang-two.vercel.app/admin`.
+`https://www.idlang.com.ng`. The Render blueprint sets `ALLOWED_ORIGINS` for
+the www domain, the apex domain and the existing Vercel frontend. For a service
+managed manually, add those exact HTTPS origins to the existing comma-separated
+value in the Go service environment and deploy the change. The admin URL is
+`https://www.idlang.com.ng/admin`.
 
 For this same-origin setup, use `CROSS_SITE_COOKIES=false` on Render. If you
 change the backend host, update the two destinations in `vercel.json`.
