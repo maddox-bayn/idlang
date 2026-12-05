@@ -8,7 +8,7 @@ export default function FeedAttachment({ post, isOwner, onRestored }: {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [source, setSource] = useState(post.media_url);
+  const [source, setSource] = useState(post.playback_url || post.media_url);
   const container = useRef<HTMLDivElement>(null);
   const [nearby, setNearby] = useState(false);
   useEffect(() => {
@@ -19,8 +19,6 @@ export default function FeedAttachment({ post, isOwner, onRestored }: {
     observer.observe(container.current);
     return () => observer.disconnect();
   }, []);
-  const request = useRef<AbortController | null>(null);
-  const localFile = useRef("");
   const image = post.media_type === "image";
   let original: URL | undefined;
   try { original = new URL(post.media_url || "", window.location.href); } catch { /* Older posts may have an invalid URL. */ }
@@ -28,40 +26,13 @@ export default function FeedAttachment({ post, isOwner, onRestored }: {
   const [useWebM, setUseWebM] = useState(false);
   const uploaded = /^\/uploads\/media\/[\w-]+\.\w+$/.test(original?.pathname || "");
 
-  useEffect(() => () => {
-    request.current?.abort();
-    if (localFile.current) URL.revokeObjectURL(localFile.current);
-  }, []);
-
-  async function retry(asWebM = useWebM) {
-    if (busy || !original) return;
-    if (!uploaded) { setFailed(false); return; }
-    setBusy(true);
+  function retry() {
+    if (!original || busy) return;
+    const url = new URL(source || original.href, window.location.href);
+    if (uploaded && url.origin === original.origin) url.searchParams.set("retry", String(Date.now()));
+    setSource(url.href);
     setMessage("");
-    const controller = new AbortController();
-    request.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), 120_000);
-    try {
-      const url = new URL(original);
-      if (asWebM) url.searchParams.set("format", "webm");
-      url.searchParams.set("retry", String(Date.now()));
-      const response = await fetch(url, { cache: "no-store", signal: controller.signal });
-      if (response.status === 404) throw new Error("The stored file is missing. Its owner can restore it with the original file.");
-      if (!response.ok) throw new Error("The attachment service is unavailable. Try again shortly.");
-      const blob = await response.blob();
-      if (asWebM && !blob.type.startsWith("video/webm")) throw new Error("Compatible playback is temporarily unavailable.");
-      if (!blob.size || !blob.type.startsWith(image ? "image/" : "video/")) throw new Error("The server returned an unreadable attachment.");
-      if (localFile.current) URL.revokeObjectURL(localFile.current);
-      localFile.current = URL.createObjectURL(blob);
-      setSource(localFile.current);
-      setFailed(false);
-    } catch (err) {
-      setMessage(controller.signal.aborted ? "Download timed out. Check your connection and retry." :
-        err instanceof Error ? err.message : "Download failed.");
-    } finally {
-      window.clearTimeout(timeout);
-      setBusy(false);
-    }
+    setFailed(false);
   }
 
   async function restore(file?: File) {
@@ -76,8 +47,12 @@ export default function FeedAttachment({ post, isOwner, onRestored }: {
   }
 
   function playbackFailed(code?: number) {
+    if (post.playback_url && source && new URL(source, window.location.href).pathname === new URL(post.playback_url, window.location.href).pathname) {
+      setSource(post.media_url);
+      return;
+    }
     setFailed(true);
-    if (original && compatible && !useWebM && (localFile.current || code === 3 || code === 4)) {
+    if (original && compatible && !useWebM && (code === 3 || code === 4)) {
       setUseWebM(true);
       const url = new URL(original);
       url.searchParams.set("format", "webm");
@@ -85,13 +60,13 @@ export default function FeedAttachment({ post, isOwner, onRestored }: {
       setFailed(false);
       return;
     }
-    setMessage(localFile.current && !image ? "This device could not decode the downloaded video. Try opening the file in another player." : "");
+    setMessage("");
   }
 
   if (!original || !["http:", "https:"].includes(original.protocol)) return <p>Attachment address unavailable.</p>;
   return <div ref={container} className="mt-4 overflow-hidden rounded-lg border border-red-900/40 bg-black">
     {failed ? <div className="space-y-3 p-4 text-sm text-neutral-300">
-      <p role="status">{busy ? (useWebM ? "Preparing compatible video…" : "Loading attachment…") : message || `This ${image ? "image" : "video"} could not be loaded.`}</p>
+      <p role="status">{busy ? "Restoring attachment…" : message || `This ${image ? "image" : "video"} could not be loaded.`}</p>
       <button disabled={busy} className="underline" onClick={() => void retry()}>Retry</button>
       <a className="ml-4 underline" href={original.href} target="_blank" rel="noreferrer">Open original</a>
       {isOwner && uploaded && <label className="block">Restore attachment
@@ -101,6 +76,6 @@ export default function FeedAttachment({ post, isOwner, onRestored }: {
       </label>}
     </div> : image
       ? <img src={source} alt="Post attachment" loading="lazy" className="max-h-96 w-full object-cover" onError={() => playbackFailed()} />
-      : <video controls playsInline preload={nearby ? "metadata" : "none"} src={source} className="aspect-video max-h-96 w-full" onError={event => playbackFailed(event.currentTarget.error?.code)} />}
+      : <video controls playsInline poster={nearby ? post.poster_url : undefined} preload={nearby ? "metadata" : "none"} src={source} className="aspect-video max-h-96 w-full" onError={event => playbackFailed(event.currentTarget.error?.code)} />}
   </div>;
 }

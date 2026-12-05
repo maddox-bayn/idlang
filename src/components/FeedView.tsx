@@ -19,7 +19,6 @@ export default function FeedView({ currentUser }: FeedViewProps) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
   const [selectedAuthorId, setSelectedAuthorId] = useState<string | null>(null);
-  const [selectedTopic, setSelectedTopic] = useState("");
   const [prompt, setPrompt] = useState("");
   const [expandedComments, setExpandedComments] = useState<string | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
@@ -75,7 +74,7 @@ export default function FeedView({ currentUser }: FeedViewProps) {
       setLoading(true);
     }
     try {
-      const data = await fetchPosts(page, 20, selectedTopic);
+      const data = await fetchPosts(page, 10);
       if (request !== feedRequest.current) return;
       setPosts((prev) => {
         if (!append) return data.posts;
@@ -96,7 +95,21 @@ export default function FeedView({ currentUser }: FeedViewProps) {
     }
   };
 
-  useEffect(() => { setPosts([]); void loadFeed(); return () => { feedRequest.current++; }; }, [selectedTopic]);
+  useEffect(() => { setPosts([]); void loadFeed(); return () => { feedRequest.current++; }; }, []);
+
+  const nextPageButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const button = nextPageButton.current;
+    if (!button || loadingMore || feedError || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        void loadFeed(nextPage, true);
+      }
+    }, { rootMargin: "320px" });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [nextPage, loadingMore, loading, feedError, posts.length, totalPosts]);
 
   useEffect(() => { fetchFeedPrompt().then(setPrompt).catch(() => setPrompt("Share a word, phrase, or memory from your Idoma community.")); }, []);
   useEffect(() => { fetchSavedItems().then(items => setSavedPostIds(new Set(items.filter(item => item.item_type === "post").map(item => item.item_id)))).catch(() => {}); }, []);
@@ -121,10 +134,8 @@ export default function FeedView({ currentUser }: FeedViewProps) {
         media_file: mediaFile || undefined,
         tags: selectedTags,
       });
-      if (!selectedTopic || selectedTags.includes(selectedTopic)) {
-        setPosts((prev) => [created, ...prev.filter((post) => post.id !== created.id)]);
-        setTotalPosts((count) => count + 1);
-      }
+      setPosts((prev) => [created, ...prev.filter((post) => post.id !== created.id)]);
+      setTotalPosts((count) => count + 1);
       setNewContent("");
       setMediaUrl("");
       setMediaFile(null);
@@ -233,12 +244,6 @@ export default function FeedView({ currentUser }: FeedViewProps) {
         <p className="mt-1 text-sm text-red-100">{prompt || "Share a word, phrase, or memory from your Idoma community."}</p>
       </section>
 
-      <div className="flex flex-wrap gap-2" aria-label="Filter feed by topic">
-        {[ ["", "All topics"], ["greetings", "Greetings"], ["dialects", "Dialects"], ["proverbs", "Proverbs"], ["music", "Music"], ["oral-history", "Oral history"], ["culture", "Culture"] ].map(([topic, label]) => (
-          <button key={topic} onClick={() => setSelectedTopic(topic)} aria-pressed={selectedTopic === topic} className={`rounded-full border px-3 py-1.5 text-xs ${selectedTopic === topic ? "border-red-600 bg-red-900 text-red-100" : "border-red-900/50 bg-neutral-950 text-neutral-300 hover:border-red-700"}`}>{label}</button>
-        ))}
-      </div>
-
       {connectError && (
         <div role="alert" className="rounded-lg border border-red-700 bg-red-950/50 px-3 py-2 text-xs text-red-200">
           {connectError}
@@ -336,7 +341,7 @@ export default function FeedView({ currentUser }: FeedViewProps) {
                 {/* Dynamic Multimedia Display */}
                 {(post.media_type === "image" || post.media_type === "video") && post.media_url && (
                   <FeedAttachment key={post.media_url} post={post} isOwner={isSelf} onRestored={(url) =>
-                    setPosts((items) => items.map((item) => item.id === post.id ? { ...item, media_url: url } : item))
+                    setPosts((items) => items.map((item) => item.id === post.id ? { ...item, media_url: url, playback_url: undefined, poster_url: undefined } : item))
                   } />
                 )}
 
@@ -349,7 +354,7 @@ export default function FeedView({ currentUser }: FeedViewProps) {
                   </div>
                 )}
 
-                {post.tags?.length ? <div className="mt-3 flex flex-wrap gap-1.5">{post.tags.map((tag) => <button key={tag} onClick={() => setSelectedTopic(tag)} className="rounded-full border border-red-900/50 px-2 py-0.5 text-[10px] text-red-300">#{tag}</button>)}</div> : null}
+                {post.tags?.length ? <div className="mt-3 flex flex-wrap gap-1.5">{post.tags.map((tag) => <span key={tag} className="rounded-full border border-red-900/50 px-2 py-0.5 text-[10px] text-red-300">#{tag}</span>)}</div> : null}
 
                 <div className="mt-4 flex items-center gap-4 border-t border-red-900/20 pt-3">
                   <button onClick={() => void handleLike(post)} aria-pressed={!!post.liked} className={`text-xs font-semibold ${post.liked ? "text-red-300" : "text-neutral-400 hover:text-red-300"}`}>{post.liked ? "♥ Liked" : "♡ Like"} · {post.like_count || 0}</button>
@@ -382,7 +387,7 @@ export default function FeedView({ currentUser }: FeedViewProps) {
           })}
           {posts.length < totalPosts && (
             <div className="text-center">
-              <button onClick={() => void loadFeed(nextPage, true)} disabled={loadingMore} className="rounded-lg border border-red-800 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-950 disabled:opacity-50">
+              <button ref={nextPageButton} onClick={() => void loadFeed(nextPage, true)} disabled={loadingMore} className="rounded-lg border border-red-800 px-4 py-2 text-xs font-semibold text-red-200 hover:bg-red-950 disabled:opacity-50">
                 {loadingMore ? "Loading…" : "Load more posts"}
               </button>
             </div>

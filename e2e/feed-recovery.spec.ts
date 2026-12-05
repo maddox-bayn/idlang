@@ -62,3 +62,26 @@ test("an unsupported MP4 switches to a playable alternative", async ({page}) => 
   await video.evaluate(async element => { element.muted = true; await element.play(); });
   await expect.poll(() => video.evaluate(element => element.currentTime)).toBeGreaterThan(0);
 });
+
+test("prepared feed clips show a poster and play without fetching the original", async ({page}) => {
+  const user = {id:"learner", username:"learner", display_name:"Learner", role:"member"};
+  const original = "/uploads/media/db-original.mp4";
+  const playback = "/uploads/media/db-playback.webm";
+  let originalRequests = 0;
+  await page.route(url => url.pathname.startsWith("/api/"), route => {
+    const path = new URL(route.request().url()).pathname;
+    const post = {id:"clip", user_id:user.id, author:user, content:"Prepared clip", media_type:"video",
+      media_url:original, playback_url:playback, poster_url:"/favicon.png", created_at:"2026-01-01"};
+    return route.fulfill({json:path === "/api/auth/me" ? {user} : path === "/api/posts" ? {total:1, posts:[post]} : {}});
+  });
+  await page.route(url => url.pathname === original, route => {originalRequests++; return route.abort();});
+  await page.route(url => url.pathname === playback, route => route.fulfill({path:"e2e/fixtures/playback.webm",contentType:"video/webm"}));
+  await page.goto("/?view=feed");
+  const video = page.locator("video");
+  await video.scrollIntoViewIfNeeded();
+  await expect(video).toHaveAttribute("poster", /favicon\.png$/);
+  await expect(page.getByRole("button",{name:/^(Greetings|Dialects|Proverbs|Music|Oral history|Culture)$/i})).toHaveCount(0);
+  await video.evaluate(async element => { element.muted = true; await element.play(); });
+  await expect.poll(() => video.evaluate(element => element.currentTime)).toBeGreaterThan(0);
+  expect(originalRequests).toBe(0);
+});

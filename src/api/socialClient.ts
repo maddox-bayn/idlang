@@ -34,7 +34,7 @@ function resolveMediaURLs<T>(value: T): T {
   if (Array.isArray(value)) return value.map(resolveMediaURLs) as T;
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key,
-      ["avatar_url", "media_url", "file_url"].includes(key) && typeof item === "string"
+      ["avatar_url", "media_url", "playback_url", "poster_url", "file_url"].includes(key) && typeof item === "string"
         ? apiAssetURL(item) : resolveMediaURLs(item),
     ])) as T;
   }
