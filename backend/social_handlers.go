@@ -24,6 +24,8 @@ type PostResponse struct {
 	Content      string    `json:"content"`
 	MediaType    string    `json:"media_type"`
 	MediaURL     string    `json:"media_url"`
+	PlaybackURL  string    `json:"playback_url,omitempty"`
+	PosterURL    string    `json:"poster_url,omitempty"`
 	Tags         []string  `json:"tags"`
 	LikeCount    int       `json:"like_count"`
 	Liked        bool      `json:"liked"`
@@ -71,24 +73,21 @@ func handleGetPosts(w http.ResponseWriter, r *http.Request) {
 	topic := normalizePostTopic(r.URL.Query().Get("topic"))
 	topicPattern := "%\"" + topic + "\"%"
 	var total int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM posts WHERE (? = '' OR tags LIKE ?)`, topic, topicPattern).Scan(&total); err != nil {
-		writeError(w, http.StatusInternalServerError, "Could not load the feed.")
-		return
-	}
 
 	rows, err := db.QueryContext(r.Context(), `
-		SELECT p.id, p.user_id, p.content, p.media_type, COALESCE(p.media_url, ''), p.created_at, COALESCE(p.tags, '[]'),
+		SELECT (SELECT COUNT(*) FROM posts WHERE (? = '' OR tags LIKE ?)), p.id, p.user_id, p.content, p.media_type, COALESCE(p.media_url, ''), p.created_at, COALESCE(p.tags, '[]'), COALESCE(NULLIF('/uploads/media/' || v.playback,'/uploads/media/'),''), COALESCE(NULLIF('/uploads/media/' || v.poster,'/uploads/media/'),''),
 		       (SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id),
 	       EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=p.id AND l.user_id=?),
 	       (SELECT COUNT(*) FROM post_comments c WHERE c.post_id=p.id),
 		       u.id, COALESCE(u.username, ''), COALESCE(u.display_name, ''), COALESCE(u.native_name, ''), COALESCE(u.avatar_url, ''), COALESCE(u.bio, ''), COALESCE(u.dialect, ''),
 		       COALESCE(u.native_speaker,0), COALESCE(u.role,'')
 		FROM posts p
-		LEFT JOIN users u ON p.user_id = u.id
+		LEFT JOIN feed_videos v ON v.post_id=p.id
+ LEFT JOIN users u ON p.user_id = u.id
 		WHERE (? = '' OR p.tags LIKE ?)
 		ORDER BY p.created_at DESC, p.id DESC
 		LIMIT ? OFFSET ?
-	`, viewerID, topic, topicPattern, limit, offset)
+	`, topic, topicPattern, viewerID, topic, topicPattern, limit, offset)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Could not load the feed.")
 		return
@@ -105,7 +104,7 @@ func handleGetPosts(w http.ResponseWriter, r *http.Request) {
 			tagsJSON   string
 		)
 		err := rows.Scan(
-			&p.ID, &p.UserID, &p.Content, &p.MediaType, &p.MediaURL, &createdStr, &tagsJSON,
+			&total, &p.ID, &p.UserID, &p.Content, &p.MediaType, &p.MediaURL, &createdStr, &tagsJSON, &p.PlaybackURL, &p.PosterURL,
 			&p.LikeCount, &p.Liked, &p.CommentCount,
 			&authorID, &u.Username, &u.DisplayName, &u.NativeName, &u.AvatarURL, &u.Bio, &u.Dialect,
 			&u.NativeSpeaker, &u.Role,
@@ -129,6 +128,13 @@ func handleGetPosts(w http.ResponseWriter, r *http.Request) {
 	if err := rows.Err(); err != nil {
 		writeError(w, 503, "Could not finish loading the feed.")
 		return
+	}
+	if len(posts) == 0 && offset > 0 {
+		if err := db.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM posts WHERE (? = '' OR tags LIKE ?)`, topic, topicPattern).Scan(&total); err != nil {
+			writeError(w, http.StatusInternalServerError, "Could not load the feed.")
+			return
+		}
+
 	}
 	writeJSON(w, http.StatusOK, PostsListResponse{Posts: posts, Total: total, Page: page, Limit: limit})
 }
@@ -232,6 +238,10 @@ func handleCreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if upload != nil {
+		if err := queueFeedVideo(r.Context(), tx, postID, upload); err != nil {
+			writeError(w, 503, "Could not queue the attachment.")
+			return
+		}
 		if err := upload.save(r.Context(), tx, postID); err != nil {
 			writeError(w, 503, "Could not save the attachment.")
 			return
@@ -242,6 +252,9 @@ func handleCreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if upload != nil && mediaType == "video" {
+		wakeFeedVideoWorker()
+	}
 	writeJSON(w, http.StatusCreated, PostResponse{
 		ID:        postID,
 		UserID:    author.ID,

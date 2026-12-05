@@ -84,6 +84,8 @@ export interface Post {
   content: string;
   media_type: MediaType;
   media_url?: string;
+  playback_url?: string;
+  poster_url?: string;
   tags?: string[];
   like_count?: number;
   liked?: boolean;

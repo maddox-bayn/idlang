@@ -103,9 +103,18 @@ func (c *chunkReader) ReadAt(p []byte, off int64) (int, error) {
 
 func servePostMedia(w http.ResponseWriter, r *http.Request, name string) {
 	var size int64
-	// Only the last chunk is variable in size. The primary key supports a single reverse seek.
-	err := db.QueryRowContext(r.Context(), `SELECT part * ? + length(data) FROM post_media_chunks
-		WHERE name=? ORDER BY part DESC LIMIT 1`, postMediaChunk, name).Scan(&size)
+	reader := &chunkReader{query: postChunkQuery, ctx: r.Context(), name: name, part: -1}
+	// A player's initial GET needs both the file size and its first bytes.
+	// Fetch them in one remote round trip. Seeks and HEAD only need the size here.
+	const sizeQuery = `SELECT part * ? + length(data) FROM post_media_chunks WHERE name=? ORDER BY part DESC LIMIT 1`
+	var err error
+	byteRange := r.Header.Get("Range")
+	if r.Method == http.MethodGet && r.URL.Query().Get("format") == "" && (byteRange == "" || strings.HasPrefix(byteRange, "bytes=0-")) {
+		err = db.QueryRowContext(r.Context(), "SELECT ("+sizeQuery+"),data FROM post_media_chunks WHERE name=? AND part=0", postMediaChunk, name, name).Scan(&size, &reader.data)
+		reader.part = 0
+	} else {
+		err = db.QueryRowContext(r.Context(), sizeQuery, postMediaChunk, name).Scan(&size)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, 404, "Attachment unavailable.")
 		return
@@ -123,7 +132,7 @@ func servePostMedia(w http.ResponseWriter, r *http.Request, name string) {
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	w.Header().Set("ETag", `"`+name+`"`)
 	// ServeContent handles HEAD and Range, so seeking a video reads only the requested chunks.
-	http.ServeContent(w, r, name, time.Time{}, io.NewSectionReader(&chunkReader{query: postChunkQuery, ctx: r.Context(), name: name, part: -1}, 0, size))
+	http.ServeContent(w, r, name, time.Time{}, io.NewSectionReader(reader, 0, size))
 }
 
 func restorePostMedia(w http.ResponseWriter, r *http.Request) {
@@ -189,6 +198,10 @@ func restorePostMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 409, "The post changed. Refresh the feed.")
 		return
 	}
+	if err := queueFeedVideo(r.Context(), tx, id, u); err != nil {
+		writeError(w, 503, "Could not queue the attachment.")
+		return
+	}
 	if err := u.save(r.Context(), tx, id); err != nil {
 		writeError(w, 503, "Could not store the attachment.")
 		return
@@ -200,6 +213,9 @@ func restorePostMedia(w http.ResponseWriter, r *http.Request) {
 	if err := tx.Commit(); err != nil {
 		writeError(w, 503, "Could not confirm the update.")
 		return
+	}
+	if kind == "video" {
+		wakeFeedVideoWorker()
 	}
 	writeJSON(w, 200, map[string]string{"media_url": u.url()})
 }
