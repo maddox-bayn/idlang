@@ -9,6 +9,7 @@ import {
 interface ConnectionsModalProps {
   currentUser: User;
   onClose: () => void;
+  onChat: (id: string) => void;
   onOpenProfile: (targetUserId: string) => void;
   onConnectionsUpdated?: () => void;
 }
@@ -17,6 +18,7 @@ export default function ConnectionsModal({
   currentUser,
   onClose,
   onOpenProfile,
+  onChat,
   onConnectionsUpdated,
 }: ConnectionsModalProps) {
   const [tab, setTab] = useState<"incoming" | "connected" | "outgoing" | "discover">("incoming");
@@ -318,7 +320,7 @@ export default function ConnectionsModal({
 
                           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                             <button
-                              onClick={() => onOpenProfile(user.id)}
+                              onClick={() => onChat(user.id)}
                               className="rounded-lg bg-red-800 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-700 transition-all"
                             >
                               💬 Chat / DM
@@ -465,7 +467,7 @@ export default function ConnectionsModal({
                             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                               {connectedPeer ? (
                                 <button
-                                  onClick={() => onOpenProfile(user.id)}
+                                  onClick={() => onChat(user.id)}
                                   className="rounded-lg bg-green-950 border border-green-800 px-3 py-1.5 text-xs font-semibold text-green-300"
                                 >
                                   ✓ Friends / Chat

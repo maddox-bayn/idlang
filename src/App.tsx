@@ -23,15 +23,18 @@ function requestedTab(): Tab {
 
 export default function App() {
   const [requestedView, setRequestedView] = useState<Tab>(requestedTab);
-  function selectTab(view: Tab) {
+  const [peer, setPeer] = useState(() => new URLSearchParams(location.search).get("peer") || "");
+  function selectTab(view: Tab, peerId = "") {
     const url = new URL(window.location.href);
+    setPeer(peerId);
+    if (peerId) url.searchParams.set("peer",peerId); else url.searchParams.delete("peer");
     if (view === "translate") url.searchParams.delete("view");
     else url.searchParams.set("view", view);
     if (url.href !== window.location.href) window.history.pushState(null, "", url);
     setRequestedView(view);
   }
   useEffect(() => {
-    const onBack = () => setRequestedView(requestedTab());
+    const onBack = () => { setRequestedView(requestedTab()); setPeer(new URLSearchParams(location.search).get("peer") || ""); };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);
@@ -210,10 +213,10 @@ export default function App() {
       {/* Main Content */}
       <main id="main-content" tabIndex={-1} className="flex-1 pt-8 pb-28 lg:pb-8">
         <Suspense fallback={<p role="status" className="p-6 text-center text-neutral-300">Loading section…</p>}>
-        {currentUser && activeTab === "feed" && <FeedView currentUser={effectiveUser} />}
+        {currentUser && activeTab === "feed" && <FeedView onChat={id => selectTab("messages",id)} currentUser={effectiveUser} />}
         {activeTab === "library" && <LibraryView key={effectiveUser.id} currentUser={effectiveUser} />}
         {currentUser && activeTab === "learn" && <LearnView currentUser={effectiveUser} />}
-        {currentUser && activeTab === "messages" && <MessagesView currentUser={effectiveUser} />}
+        {currentUser && activeTab === "messages" && <MessagesView peer={peer} selectPeer={id => selectTab("messages",id)} currentUser={effectiveUser} />}
         {activeTab === "translate" && <TranslateView isAuthenticated={!!currentUser} authLoading={loadingAuth} onRequireAuth={() => openAuth("login")} />}
         </Suspense>
       </main>
@@ -247,6 +250,7 @@ export default function App() {
         <ConnectionsModal
           currentUser={currentUser}
           onClose={() => setShowConnectionsModal(false)}
+          onChat={id => {setShowConnectionsModal(false); selectTab("messages",id);}}
           onOpenProfile={(uid) => {
             setShowConnectionsModal(false);
             setSelectedProfileUserId(uid);

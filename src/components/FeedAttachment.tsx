@@ -75,7 +75,7 @@ export default function FeedAttachment({ post, isOwner, onRestored }: {
           onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; void restore(file); }} />
       </label>}
     </div> : image
-      ? <img src={source} alt="Post attachment" loading="lazy" className="max-h-96 w-full object-cover" onError={() => playbackFailed()} />
+      ? <img src={source} alt="Post attachment" loading="lazy" className="mx-auto block max-h-96 max-w-full object-contain" onError={() => playbackFailed()} />
       : <video controls playsInline poster={nearby ? post.poster_url : undefined} preload={nearby ? "metadata" : "none"} src={source} className="aspect-video max-h-96 w-full" onError={event => playbackFailed(event.currentTarget.error?.code)} />}
   </div>;
 }

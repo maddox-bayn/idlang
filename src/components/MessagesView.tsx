@@ -3,6 +3,9 @@ import type { DirectMessage, User } from "../types";
 import type { ApiError } from "../api/socialClient";
 import { fetchConnectionsList, fetchMessages, markMessagesRead, sendMessage } from "../api/socialClient";
 
+import PinnedMessages from "./PinnedMessages";
+import MessageActions from "./MessageActions";
+
 interface Conversation {
   user: User;
   messages: DirectMessage[] | null;
@@ -13,7 +16,9 @@ const HISTORY_PAGE_SIZE = 100;
 
 function mergeMessages(existing: DirectMessage[], incoming: DirectMessage[]): DirectMessage[] {
   const byId = new Map(existing.map((message) => [message.id, message]));
-  for (const message of incoming) byId.set(message.id, message);
+  for (const message of incoming) {
+    if ((message.revision || 0) >= (byId.get(message.id)?.revision || 0)) byId.set(message.id, message);
+  }
   return [...byId.values()].sort((a, b) =>
     new Date(a.created_at).getTime() - new Date(b.created_at).getTime() || a.id.localeCompare(b.id));
 }
@@ -26,7 +31,7 @@ function orderByLatestMessage(items: Conversation[]): Conversation[] {
   });
 }
 
-export default function MessagesView({ currentUser }: { currentUser: User }) {
+export default function MessagesView({ currentUser, peer, selectPeer }: { currentUser: User; peer: string; selectPeer: (id:string) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -83,6 +88,7 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
 
   const visible = useMemo(() => conversations.filter(({ user }) =>
     `${user.display_name} ${user.username}`.toLowerCase().includes(search.trim().toLowerCase())), [conversations, search]);
+  const friends = useMemo(() => conversations.map(c => c.user),[conversations]);
   const selected = conversations.find((item) => item.user.id === selectedId);
 
   useEffect(() => {
@@ -154,6 +160,7 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
   };
 
   const openConversation = async (peerId: string) => {
+    setError(null);
     selectionGenerationRef.current += 1;
     shouldAutoScrollRef.current = true;
     setHistoryError(null);
@@ -186,6 +193,17 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
     }
   };
 
+  useEffect(() => {
+    if (loading) return;
+    if (peer && conversations.some(item => item.user.id === peer)) {
+      if (selectedId !== peer) void openConversation(peer);
+    } else {
+      setSelectedId(null);
+      if (peer) setError("This conversation is unavailable. Check your connections.");
+    }
+  }, [peer,loading]);
+  const changeCursors = useRef(new Map<string,number>());
+  useEffect(() => { changeCursors.current.clear(); }, [currentUser.id]);
   const latestMessageId = selected?.messages?.[selected.messages.length - 1]?.id;
   const selectedHistoryLoaded = Boolean(selected && selected.messages !== null);
 
@@ -219,6 +237,16 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
           if (incoming.some((message) => message.receiver_id === currentUser.id)) {
             void markMessagesRead(selectedId).catch(() => {});
           }
+        }
+        const changes = await fetchMessages(currentUser.id, selectedId, {changesAfter:changeCursors.current.get(selectedId) || 0, signal:controller.signal});
+        if (disposed) return;
+        if (changes.length) {
+          changeCursors.current.set(selectedId, Math.max(...changes.map(m => m.revision || 0)));
+          setConversations(items => items.map(item => {
+            if (item.user.id !== selectedId || !item.messages) return item;
+            const loaded = new Set(item.messages.map(m => m.id));
+            return {...item,messages:mergeMessages(item.messages,changes.filter(m => loaded.has(m.id)))};
+          }));
         }
         failures = 0;
       } catch (err) {
@@ -291,6 +319,7 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
 
   const closeConversation = () => {
     selectionGenerationRef.current += 1;
+    selectPeer("");
     setSelectedId(null);
   };
 
@@ -313,12 +342,12 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
             {loading ? <p className="p-5 text-sm text-neutral-400">Loading conversations…</p>
               : visible.length ? visible.map(({ user, messages }) => {
                 const last = messages?.[messages.length - 1];
-                return <button key={user.id} onClick={() => void openConversation(user.id)} aria-pressed={selectedId === user.id}
+                return <button key={user.id} onClick={() => selectPeer(user.id)} aria-pressed={selectedId === user.id}
                   className={`flex w-full items-center gap-3 border-b border-red-950/70 p-4 text-left transition hover:bg-red-950/30 ${selectedId === user.id ? "bg-red-950/40" : ""}`}>
                   <img src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`} alt="" className="h-11 w-11 shrink-0 rounded-full border border-red-800 object-cover" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-red-100">{user.display_name}</span>
-                    <span className="block truncate text-xs text-neutral-400">{last ? `${last.sender_id === currentUser.id ? "You: " : ""}${last.body}` : messages === null ? `@${user.username} · Open conversation` : "No messages yet"}</span>
+                    <span className="block truncate text-xs text-neutral-400">{last ? `${last.sender_id === currentUser.id ? "You: " : ""}${last.deleted ? "Message deleted" : last.body}` : messages === null ? `@${user.username} · Open conversation` : "No messages yet"}</span>
                   </span>
                   {last && <time className="text-[10px] text-neutral-500">{new Date(last.created_at).toLocaleDateString()}</time>}
                 </button>;
@@ -332,6 +361,10 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
               <img src={selected.user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${selected.user.username}`} alt="" className="h-10 w-10 rounded-full border border-red-700 object-cover" />
               <div><h3 className="text-sm font-semibold text-red-100">{selected.user.display_name}</h3><p className="text-xs text-neutral-400">@{selected.user.username}</p></div>
             </header>
+            {!unavailablePeers.has(selected.user.id) && <PinnedMessages key={selected.user.id} userId={currentUser.id} peer={selected.user.id}
+              revision={Math.max(changeCursors.current.get(selected.user.id) || 0,...(selected.messages || []).map(m => m.revision || 0))}
+              onUpdate={updated => setConversations(items => items.map(item => item.user.id === selected.user.id && item.messages?.some(m => m.id===updated.id)
+                ? {...item,messages:mergeMessages(item.messages,[updated])} : item))} />}
             <div ref={messageListRef} onScroll={(event) => {
               const element = event.currentTarget;
               shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
@@ -356,7 +389,14 @@ export default function MessagesView({ currentUser }: { currentUser: User }) {
                 const own = message.sender_id === currentUser.id;
                 return <div key={message.id} data-message-id={message.id} className={`flex ${own ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm ${own ? "rounded-br-sm bg-red-800 text-red-50" : "rounded-bl-sm border border-red-950 bg-neutral-900 text-neutral-100"}`}>
-                    <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                    {message.pinned && <strong className="text-xs">Pinned</strong>}
+                    <p className="whitespace-pre-wrap break-words">{message.deleted ? "Message deleted" : message.body}</p>
+                    {message.edited && !message.deleted && <small>Edited</small>}
+                    {!message.deleted && <MessageActions key={message.body} message={message} userId={currentUser.id} friends={friends}
+                      onUpdate={updated => setConversations(items => items.map(item => item.user.id === selected.user.id
+                        ? {...item,messages:mergeMessages(item.messages || [],[updated])} : item))}
+                      onForward={sent => setConversations(items => items.map(item => item.user.id === sent.receiver_id && item.messages
+                        ? {...item,messages:mergeMessages(item.messages,[sent])} : item))} />}
                     <time className={`mt-1 block text-right text-[10px] ${own ? "text-red-200/70" : "text-neutral-500"}`}>{new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
                   </div>
                 </div>;
