@@ -262,6 +262,7 @@ func main() {
 	mux.HandleFunc("/api/saved", requireAuth(handleSavedItems))
 	mux.HandleFunc("/api/connections", requireAuth(handleConnections))
 	mux.HandleFunc("/api/messages", withUser(handleMessages))
+	mux.HandleFunc("/api/messages/action", withUser(handleMessageAction))
 	mux.HandleFunc("/api/messages/read", withUser(handleMarkMessagesRead))
 
 	// --- Learning ---

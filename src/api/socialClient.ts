@@ -327,12 +327,21 @@ export async function fetchProfile(targetId: string, _viewerId: string): Promise
 export async function fetchMessages(
   _userId: string,
   peerId: string,
-  cursor: { afterId?: string; beforeId?: string; signal?: AbortSignal } = {},
+  cursor: { afterId?: string; beforeId?: string; changesAfter?: number; pinned?: boolean; signal?: AbortSignal } = {},
 ): Promise<DirectMessage[]> {
   const params = new URLSearchParams({ peer_id: peerId });
   if (cursor.afterId) params.set("after_id", cursor.afterId);
+  if (cursor.changesAfter !== undefined) params.set("changes_after", String(cursor.changesAfter));
+  if (cursor.pinned) params.set("pinned", "1");
   if (cursor.beforeId) params.set("before_id", cursor.beforeId);
   return requestJSON(`/api/messages?${params}`, { signal: cursor.signal });
+}
+
+export function messageAction(id: string, revision: number, action: string, body?: string) {
+  return requestJSON<{ revision?: number; translation?: string; warning?: string }>("/api/messages/action", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({id, revision, action, body}),
+  }, action === "translate" ? 95000 : undefined);
 }
 
 export async function markMessagesRead(peerId: string): Promise<void> {

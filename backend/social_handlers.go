@@ -933,6 +933,10 @@ func pairKey(a, b string) string {
 // --- Connected Messaging Guard (DM Gateway Policy) ---
 
 type DirectMessageResponse struct {
+	Pinned     bool      `json:"pinned"`
+	Deleted    bool      `json:"deleted"`
+	Edited     bool      `json:"edited"`
+	Revision   int64     `json:"revision"`
 	ID         string    `json:"id"`
 	SenderID   string    `json:"sender_id"`
 	ReceiverID string    `json:"receiver_id"`
@@ -1104,7 +1108,7 @@ func readMessages(w http.ResponseWriter, r *http.Request) {
 	}
 
 	const pageSize = 100
-	query := `SELECT id, sender_id, receiver_id, body, is_read, created_at
+	query := `SELECT id, sender_id, receiver_id, body, is_read, created_at,pinned,deleted,edited,revision
 		FROM messages
 		WHERE ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?))`
 	args := []any{viewer.ID, peerID, peerID, viewer.ID}
@@ -1130,7 +1134,19 @@ func readMessages(w http.ResponseWriter, r *http.Request) {
 		query += ` AND (created_at ` + operator + ` ? OR (created_at = ? AND id ` + operator + ` ?))`
 		args = append(args, cursorTime, cursorTime, cursorID)
 	}
-	if descending || afterID == "" {
+	changes := r.URL.Query().Get("changes_after")
+	if r.URL.Query().Get("pinned") == "1" {
+		query += " AND pinned=1 AND deleted=0"
+	}
+	if changes != "" {
+		version, err := strconv.ParseInt(changes, 10, 64)
+		if err != nil || version < 0 {
+			writeError(w, 400, "Invalid change cursor.")
+			return
+		}
+		query += " AND revision>? ORDER BY revision LIMIT ?"
+		args = append(args, version)
+	} else if descending || afterID == "" {
 		query += ` ORDER BY created_at DESC, id DESC LIMIT ?`
 	} else {
 		query += ` ORDER BY created_at ASC, id ASC LIMIT ?`
@@ -1147,7 +1163,7 @@ func readMessages(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var m DirectMessageResponse
 		var cStr sql.NullString
-		if err := rows.Scan(&m.ID, &m.SenderID, &m.ReceiverID, &m.Body, &m.IsRead, &cStr); err != nil {
+		if err := rows.Scan(&m.ID, &m.SenderID, &m.ReceiverID, &m.Body, &m.IsRead, &cStr, &m.Pinned, &m.Deleted, &m.Edited, &m.Revision); err != nil {
 			writeError(w, http.StatusInternalServerError, "Could not read messages.")
 			return
 		}
@@ -1158,7 +1174,7 @@ func readMessages(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Could not read messages.")
 		return
 	}
-	if descending || afterID == "" {
+	if changes == "" && (descending || afterID == "") {
 		for left, right := 0, len(messages)-1; left < right; left, right = left+1, right-1 {
 			messages[left], messages[right] = messages[right], messages[left]
 		}

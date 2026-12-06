@@ -113,6 +113,10 @@ export interface SavedItem {
 export type ConnectionStatus = "none" | "pending" | "connected" | "blocked";
 
 export interface DirectMessage {
+  pinned?: boolean;
+  deleted?: boolean;
+  edited?: boolean;
+  revision?: number;
   id: string;
   sender_id: string;
   receiver_id: string;
