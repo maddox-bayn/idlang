@@ -31,7 +31,7 @@ def main():
     args = ap.parse_args()
 
     tok = AutoTokenizer.from_pretrained(BASE)
-    model = AutoModelForSeq2SeqLM.from_pretrained(BASE, torch_dtype=torch.float16)
+    model = AutoModelForSeq2SeqLM.from_pretrained(BASE, dtype=torch.float16)
     print("Loaded base:", BASE)
 
     train_rows = load_jsonl("training/otukpo/train.jsonl")
@@ -43,15 +43,14 @@ def main():
         tok.src_lang = ex["src_lang"]
         tok.tgt_lang = ex["tgt_lang"]
         mi = tok(ex["src"], truncation=True, max_length=128)
-        with tok.as_target_tokenizer():
-            mi["labels"] = tok(ex["tgt"], truncation=True, max_length=128)["input_ids"]
+        mi["labels"] = tok(ex["tgt"], truncation=True, max_length=128)["input_ids"]
         return mi
 
     train_ds = Dataset.from_list(build_examples(train_rows)).map(tokenize, remove_columns=["src","tgt","src_lang","tgt_lang"])
     dev_ds = Dataset.from_list(build_examples(dev_rows)).map(tokenize, remove_columns=["src","tgt","src_lang","tgt_lang"])
 
-    targs = Seq2SeqTrainingArguments(output_dir="training/otukpo-checkpoint", per_device_train_batch_size=8, per_device_eval_batch_size=8, gradient_accumulation_steps=2, num_train_epochs=args.epochs, learning_rate=args.lr, warmup_ratio=0.1, logging_steps=5, eval_strategy="epoch", save_strategy="epoch", save_total_limit=2, predict_with_generate=True, fp16=True, report_to="none")
-    trainer = Seq2SeqTrainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=dev_ds, data_collator=DataCollatorForSeq2Seq(tok, model=model), tokenizer=tok)
+    targs = Seq2SeqTrainingArguments(output_dir="training/otukpo-checkpoint", per_device_train_batch_size=8, per_device_eval_batch_size=8, gradient_accumulation_steps=2, num_train_epochs=args.epochs, learning_rate=args.lr, logging_steps=5, eval_strategy="epoch", save_strategy="epoch", save_total_limit=2, predict_with_generate=True, bf16=True, report_to="none")
+    trainer = Seq2SeqTrainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=dev_ds, data_collator=DataCollatorForSeq2Seq(tok, model=model), processing_class=tok)
     trainer.train()
     trainer.save_model("training/otukpo-final")
     tok.save_pretrained("training/otukpo-final")
