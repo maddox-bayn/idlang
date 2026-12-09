@@ -65,7 +65,7 @@ func handleMessageAction(w http.ResponseWriter, r *http.Request) {
 		if !allowRate(w, r, "dm-translate:"+viewer.ID, 60, time.Hour) {
 			return
 		}
-		result, err := callPythonNMT(r.Context(), body, "English", "Idoma")
+		result, err := resolveTranslation(r.Context(), body, "English", "Idoma")
 		if err != nil || strings.TrimSpace(result.Translation) == "" {
 			writeError(w, 503, "Translation unavailable. Try again shortly.")
 			return

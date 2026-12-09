@@ -26,6 +26,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from speech_readiness import capabilities, start_speech_probes
 from config import CORS_ORIGINS, DEVICE, HOST, PORT
 
 app = FastAPI(
@@ -118,6 +119,21 @@ class SynthesizeRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Text to synthesize")
     target_lang: str = Field(..., description="Target language ('English' or 'Idoma')")
 
+@app.on_event("startup")
+def probe_speech():
+    start_speech_probes(get_lazy_asr_service, get_lazy_tts_service)
+
+
+@router.get("/language-capabilities")
+def language_capabilities():
+    return capabilities
+
+
+def require_speech(language, stage):
+    if not capabilities.get(language, {}).get(stage):
+        raise HTTPException(status_code=503, detail=f"{language} {stage} is unavailable.")
+
+
 @router.get("/health")
 async def health_check():
     return {"status": "healthy", "service": "Idlang Translator"}
@@ -138,6 +154,20 @@ async def translate_text(request: TranslateRequest):
     if not request.text or not request.text.strip():
         raise HTTPException(status_code=400, detail="Text is required")
 
+    if request.target_lang == "Nigerian Pidgin":
+        require_speech("Nigerian Pidgin", "translation")
+        if request.source_lang != "English":
+            raise HTTPException(status_code=400, detail="Pidgin output requires an English source.")
+        from services import pidgin
+        import datetime
+        try:
+            output = pidgin.translate(request.text)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        if not output:
+            raise HTTPException(status_code=503, detail="Pidgin translation unavailable.")
+        return TranslateResponse(translation=output, model=os.environ["NMT_PIDGIN_MODEL"], source_lang="English",
+                                 target_lang=request.target_lang, timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat())
     # Initialize only when someone hits the route
     service = get_lazy_translation_service()
     result = service.translate(request.text, request.source_lang, request.target_lang)
@@ -151,6 +181,7 @@ async def transcribe_audio(
     source_lang: str = Form(..., description="Source language ('English' or 'Idoma')"),
 ):
     try:
+        require_speech(source_lang, "recognition")
         audio_data = await audio.read(20 * 1024 * 1024 + 1)
         if len(audio_data) > 20 * 1024 * 1024:
             raise HTTPException(status_code=400, detail="Audio file too large (max 20MB)")
@@ -167,6 +198,10 @@ async def transcribe_audio(
 
 @router.post("/synthesize")
 async def synthesize_audio(request: SynthesizeRequest):
+    require_speech(request.target_lang, "playback")
+    if request.target_lang == "Nigerian Pidgin":
+        from services import pidgin
+        return StreamingResponse(pidgin.synthesize(request.text), media_type="audio/wav")
     try:
         service = get_lazy_tts_service()
         audio_bytes = service.synthesize(request.text, request.target_lang)
@@ -195,6 +230,7 @@ async def full_pipeline(
     source_lang: str = Form(..., description="Source language ('English' or 'Idoma')"),
 ):
     try:
+        require_speech(source_lang, "recognition")
         audio_data = await audio.read(20 * 1024 * 1024 + 1)
         if len(audio_data) > 20 * 1024 * 1024:
             raise HTTPException(status_code=413, detail="Audio exceeds 20 MB")
@@ -214,8 +250,13 @@ async def full_pipeline(
             raise HTTPException(status_code=500, detail=translate_result["error"])
 
         translation = translate_result["translation"]
-        tts = get_lazy_tts_service()
-        audio_bytes = tts.synthesize(translation, target_lang)
+        partial = {"transcription": transcribe_result, "translation": translate_result, "timestamp": transcribe_result["timestamp"]}
+        try:
+            require_speech(target_lang, "playback")
+            tts = get_lazy_tts_service()
+            audio_bytes = tts.synthesize(translation, target_lang)
+        except Exception:
+            return {**partial, "voice_warning": "Translation ready. Playback is unavailable."}
         audio_base64 = base64.b64encode(audio_bytes.read()).decode()
 
         return {

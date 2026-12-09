@@ -41,13 +41,6 @@ class ASRService:
         self.english_model: Any = None
         self._models_loaded = False
 
-    def _load_models(self):
-        """Load ASR models on first use."""
-        if not self._models_loaded:
-            self.idoma_processor, self.idoma_model = ModelManager.load_idoma_asr()
-            self.english_processor, self.english_model = ModelManager.load_english_asr()
-            self._models_loaded = True
-
     def _load_audio(
         self, audio_data: bytes, source_sr: int = SAMPLING_RATE
     ) -> Tuple[np.ndarray, int]:
@@ -95,7 +88,7 @@ class ASRService:
         Returns:
             Dictionary with transcription and confidence
         """
-        self._load_models()
+        self.idoma_processor, self.idoma_model = ModelManager.load_idoma_asr()
 
         # Load and preprocess audio
         audio, sr = self._load_audio(audio_data)
@@ -128,7 +121,6 @@ class ASRService:
             return {
                 "transcription": transcription,
                 "language": "Idoma",
-                "confidence": 0.95,  # Placeholder - actual confidence from model
                 "model": "Wav2Vec2 XLS-R",
                 "timestamp": datetime.datetime.now().isoformat(),
             }
@@ -155,7 +147,7 @@ class ASRService:
         Returns:
             Dictionary with transcription and confidence
         """
-        self._load_models()
+        self.english_processor, self.english_model = ModelManager.load_english_asr()
 
         # Load and preprocess audio
         audio, sr = self._load_audio(audio_data)
@@ -187,7 +179,6 @@ class ASRService:
             return {
                 "transcription": transcription,
                 "language": "English",
-                "confidence": 0.95,  # Placeholder - actual confidence from model
                 "model": "Whisper Large v3",
                 "timestamp": datetime.datetime.now().isoformat(),
             }

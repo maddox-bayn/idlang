@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-func TestVoiceUsesDictionaryAndLabelsSubstituteVoice(t *testing.T) {
+func TestVoicePreservesDictionaryTranslationWhenNativeSpeechUnavailable(t *testing.T) {
 	old := dictionaryIndex
 	defer func() { dictionaryIndex = old }()
 	dictionaryIndex = buildDictionaryIndex(dictionary{"places": {"house": {Idoma: "Olé"}}})
@@ -45,7 +45,7 @@ func TestVoiceUsesDictionaryAndLabelsSubstituteVoice(t *testing.T) {
 		Warning     string `json:"voice_warning"`
 		Audio       []byte
 	}
-	if reply.Code != 200 || json.Unmarshal(reply.Body.Bytes(), &out) != nil || out.Translation.Source != "dictionary" || out.Translation.Translation != "Olé" || out.Warning != "English substitute voice" || string(out.Audio) != "sample" {
+	if reply.Code != 200 || json.Unmarshal(reply.Body.Bytes(), &out) != nil || out.Translation.Source != "dictionary" || out.Translation.Translation != "Olé" || out.Warning == "" || len(out.Audio) != 0 {
 		t.Fatal(reply.Body.String())
 	}
 }

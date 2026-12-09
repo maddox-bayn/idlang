@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import CorrectionReview from "./CorrectionReview";
 import CourseEditor from "./CourseEditor";
 import ChallengeTasks from "./ChallengeTasks";
 import AuthModal from "./AuthModal";
 import type { User, Book } from "../types";
 import { removeDocument, fetchAdminActivity, type AdminEvent, fetchCurrentUser, logoutUser, fetchAdminOverview, fetchAdminUsers, fetchAdminLibrary, reviewLibraryItem, libraryFileURL, type AdminOverview, type AdminAccount } from "../api/socialClient";
 
-const sections = { overview: "Overview", accounts: "Accounts", library: "Library review", activity: "Review history", curriculum:"Curriculum", tasks:"Learner tasks" };
+const sections = { overview: "Overview", accounts: "Accounts", library: "Library review", activity: "Review history", curriculum:"Curriculum", tasks:"Learner tasks", corrections:"Translation corrections" };
 type Section = keyof typeof sections;
 
 function currentSection(): Section {
@@ -117,6 +118,7 @@ export default function AdminPage() {
           <div className="flex items-center gap-3"><button className={button} disabled={busy || userPage === 1} onClick={() => setUserPage(value => value - 1)}>Previous</button><span className="text-sm">Page {userPage}</span><button className={button} disabled={busy || userPage * 25 >= userTotal} onClick={() => setUserPage(value => value + 1)}>Next</button></div>
         </section>}
         {section === "curriculum" && <CourseEditor/>}
+        {section === "corrections" && <CorrectionReview/>}
         {section === "tasks" && <ChallengeTasks admin/>}
         {section === "library" && <section className="space-y-4"><h2 className="font-heading text-xl">Library submissions</h2>
           <label>Document status <select className="bg-neutral-950" value={libraryStatus} onChange={e=>{setLibraryStatus(e.target.value);setDrafts([]);setDraftPage(1);}}>{["draft","published","rejected","removed"].map(s=><option key={s}>{s}</option>)}</select></label>

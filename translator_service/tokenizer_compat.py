@@ -69,7 +69,7 @@ import os
 _MARKER = "has no attribute 'keys'"
 
 
-def _declared_extra_special_tokens(model_id, token=None, cache_dir=None):
+def _declared_extra_special_tokens(model_id, token=None, cache_dir=None, revision=None):
     """The checkpoint's raw `extra_special_tokens` value, or None if unreadable."""
     try:
         if os.path.isdir(model_id):
@@ -80,7 +80,7 @@ def _declared_extra_special_tokens(model_id, token=None, cache_dir=None):
             from huggingface_hub import hf_hub_download
 
             path = hf_hub_download(
-                repo_id=model_id,
+                repo_id=model_id, revision=revision,
                 filename="tokenizer_config.json",
                 token=token,
                 cache_dir=cache_dir,
@@ -123,7 +123,7 @@ def load_tokenizer(auto_tokenizer_cls, model_id, **kwargs):
             raise
 
         declared = _declared_extra_special_tokens(
-            model_id, token=kwargs.get("token"), cache_dir=kwargs.get("cache_dir")
+            model_id, token=kwargs.get("token"), cache_dir=kwargs.get("cache_dir"), revision=kwargs.get("revision")
         )
         repaired = _as_mapping(declared)
         print(

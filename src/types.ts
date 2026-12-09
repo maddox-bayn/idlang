@@ -19,6 +19,7 @@ export interface Lesson {
 }
 
 export interface TranslateResponse {
+  sourceText?: string;
   translation: string;
   explanation?: string;
   source?: "dictionary" | "model";

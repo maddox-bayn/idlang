@@ -1,0 +1,23 @@
+[
+  {
+    "english": "Good morning",
+    "idoma": "Nma ochi",
+    "source": "user-confirmed",
+    "dialect": "Central / Otukpo",
+    "note": "confirmed by you + online"
+  },
+  {
+    "english": "Ene cooked food",
+    "idoma": "Ene he odre",
+    "source": "user-confirmed",
+    "dialect": "Central / Otukpo",
+    "note": "confirmed by you"
+  },
+  {
+    "english": "palm wine",
+    "idoma": "Emu",
+    "source": "user-corrected conflict",
+    "dialect": "Central / Otukpo - user corrected",
+    "note": "user-corrected conflict"
+  }
+]

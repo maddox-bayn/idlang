@@ -1,0 +1,8 @@
+{"source_lang": "English", "input": "water", "references": ["Ennkpo", "Enyi"], "output": "ēnyi", "route": "dictionary", "model": null, "exact_match": false, "latency_ms": 4}
+{"source_lang": "Idoma", "input": "Ennkpo", "references": ["water"], "output": "The time", "route": "model", "model": "NLLB-200", "exact_match": false, "latency_ms": 7500}
+{"source_lang": "Idoma", "input": "Enyi", "references": ["water"], "output": "A friend", "route": "model", "model": "NLLB-200", "exact_match": false, "latency_ms": 856}
+{"source_lang": "English", "input": "eat", "references": ["Le", "Re"], "output": "Lé", "route": "dictionary", "model": null, "exact_match": false, "latency_ms": 1}
+{"source_lang": "Idoma", "input": "Le", "references": ["eat"], "output": "Have", "route": "dictionary", "model": null, "exact_match": false, "latency_ms": 1}
+{"source_lang": "Idoma", "input": "Re", "references": ["eat"], "output": "Re", "route": "model", "model": "NLLB-200", "exact_match": false, "latency_ms": 721}
+{"source_lang": "English", "input": "I am singing", "references": ["Nyo gw'ije"], "output": "Nyo gw'ije", "route": "dictionary", "model": null, "exact_match": true, "latency_ms": 1}
+{"source_lang": "Idoma", "input": "Nyo gw'ije", "references": ["I am singing"], "output": "I am singing", "route": "dictionary", "model": null, "exact_match": true, "latency_ms": 0}

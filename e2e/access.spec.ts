@@ -9,7 +9,8 @@ async function mockAPI(page: Page, initialRole: string | null = null) {
     const path = new URL(route.request().url()).pathname;
     let data: unknown = {};
     let status = 200;
-    if (path === '/api/auth/me') data = { user };
+    if (path === '/api/language-capabilities') data={English:{recognition:true,playback:true},Idoma:{recognition:true,playback:true}};
+    else if (path === '/api/auth/me') data = { user };
     else if (path === '/api/translation/access') data = { authenticated: !!user, trial_remaining: !used };
     else if (path === '/api/translate') {
       translations++;

@@ -207,6 +207,11 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", handleRoot)
+	mux.HandleFunc("/api/language-capabilities", speechCapabilities)
+	mux.HandleFunc("/api/speech/play", requireAuth(playTranslation))
+	mux.HandleFunc("/api/corrections", requireAuth(submitCorrection))
+	mux.HandleFunc("/api/admin/corrections", requireRole("admin", reviewCorrections))
+	mux.HandleFunc("/api/admin/training-pairs", requireRole("admin", exportTrainingPairs))
 	mux.HandleFunc("/api/translate", translationAccess(true, handleTranslate))
 	mux.HandleFunc("/api/translation/access", handleTranslationAccess)
 	mux.HandleFunc("/api/admin/curriculum", requireRole("admin", editCourse))
@@ -740,6 +745,15 @@ func handleTranslate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if req.SourceLang == "English" && req.TargetLang == "Nigerian Pidgin" {
+		result, err := callPythonNMT(r.Context(), req.Text, req.SourceLang, req.TargetLang)
+		if err != nil || strings.TrimSpace(result.Translation) == "" {
+			writeError(w, 503, "Nigerian Pidgin translation unavailable.")
+			return
+		}
+		writeJSON(w, 200, result)
+		return
+	}
 	if (req.SourceLang != "English" && req.SourceLang != "Idoma") || (req.TargetLang != "English" && req.TargetLang != "Idoma") || req.SourceLang == req.TargetLang {
 		writeError(w, http.StatusBadRequest, "Choose English to Idoma or Idoma to English.")
 		return
