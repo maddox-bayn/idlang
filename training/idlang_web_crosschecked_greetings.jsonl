@@ -1,0 +1,26 @@
+{"direction":"idoma_to_english","source_text":"Nma ochi","target_text":"Good morning","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Good morning","target_text":"Nma ochi","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Nma eno","target_text":"Good afternoon","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Good afternoon","target_text":"Nma eno","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Nma one","target_text":"Good evening","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Good evening","target_text":"Nma one","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Nmo gb'ochi","target_text":"Good night","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Good night","target_text":"Nmo gb'ochi","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Ahinya","target_text":"Thank you","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Thank you","target_text":"Ahinya","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Ahinya o'wa","target_text":"Welcome","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Welcome","target_text":"Ahinya o'wa","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Agbehii?","target_text":"How are you?","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"How are you?","target_text":"Agbehii?","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Mgbehi","target_text":"I am alright","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"I am alright","target_text":"Mgbehi","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Iche be?","target_text":"How is the day?","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"How is the day?","target_text":"Iche be?","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Agaa ee?","target_text":"Have you arrived?","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Have you arrived?","target_text":"Agaa ee?","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Iyawu kuo be?","target_text":"How was your journey?","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"How was your journey?","target_text":"Iyawu kuo be?","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Owe ko gbu o","target_text":"Safe journey","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Safe journey","target_text":"Owe ko gbu o","domain":"greetings","needs_human_review":false}
+{"direction":"idoma_to_english","source_text":"Hokonu t'ache k'oluo","target_text":"Greet your people","domain":"greetings","needs_human_review":false}
+{"direction":"english_to_idoma","source_text":"Greet your people","target_text":"Hokonu t'ache k'oluo","domain":"greetings","needs_human_review":false}
