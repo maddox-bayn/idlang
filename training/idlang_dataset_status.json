@@ -1,0 +1,7 @@
+{
+  "status": "dataset_generated_locally_not_uploaded",
+  "verified_records": 384,
+  "review_records": 1916,
+  "review_required": true,
+  "description": "Source-grounded bidirectional extraction; attach generated JSONL artifacts before using for training."
+}
