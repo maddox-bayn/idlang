@@ -1,6 +1,7 @@
 """Neural Machine Translation (NMT) service using NLLB-200."""
 
 import datetime
+import threading
 from typing import Dict, Any, Optional
 
 try:
@@ -28,6 +29,9 @@ class TranslationService:
     def __init__(self):
         """Initialize the NMT model."""
         self.tokenizer, self.model = ModelManager.load_nmt_models()
+        self._tokenizer_lock = threading.Lock()
+        revision = getattr(self.model.config, "_commit_hash", None)
+        self.model_version = f"{ModelIDs.NMT}@{revision}" if revision else ModelIDs.NMT
         self._load_attempted = True
         self.lang_codes = dict(LANG_CODE_MAP)
         self.warning = self._resolve_idoma_code()
@@ -82,7 +86,7 @@ class TranslationService:
         if not text or not text.strip():
             return {
                 "translation": "",
-                "model": "NLLB-200",
+                "model": self.model_version,
                 "confidence": 0.0,
                 "timestamp": datetime.datetime.now().isoformat(),
                 "error": "Empty input text",
@@ -93,7 +97,7 @@ class TranslationService:
         if src_code is None:
             return {
                 "translation": "",
-                "model": "NLLB-200",
+                "model": self.model_version,
                 "confidence": 0.0,
                 "timestamp": datetime.datetime.now().isoformat(),
                 "error": f"Unsupported source language: {source_lang}",
@@ -107,7 +111,7 @@ class TranslationService:
         if tgt_code is None:
             return {
                 "translation": "",
-                "model": "NLLB-200",
+                "model": self.model_version,
                 "confidence": 0.0,
                 "timestamp": datetime.datetime.now().isoformat(),
                 "error": f"Unsupported target language: {target_lang}",
@@ -117,20 +121,21 @@ class TranslationService:
         if self.unsupported and "Idoma" in (source_lang, target_lang):
             return {
                 "translation": "",
-                "model": "NLLB-200",
+                "model": self.model_version,
                 "confidence": 0.0,
                 "timestamp": datetime.datetime.now().isoformat(),
                 "error": f"Idoma is not supported by the loaded model: {self.unsupported}",
             }
 
         try:
-            # Set source language
-            self.tokenizer.src_lang = src_code
-
-            # Encode input
-            inputs = self.tokenizer(
-                text, return_tensors="pt", padding=True, truncation=True, max_length=256
-            ).to(DEVICE)
+            # src_lang is mutable on the shared tokenizer. Encode each request
+            # with its own source language before another direction can set it.
+            with self._tokenizer_lock:
+                self.tokenizer.src_lang = src_code
+                inputs = self.tokenizer(text, return_tensors="pt", truncation=False)
+            if inputs.input_ids.shape[-1] > 256:
+                return {"error": "Text exceeds the model context. Translate shorter passages."}
+            inputs = inputs.to(DEVICE)
 
             # Generate translation with forced BOS token
             tgt_token_id = self.tokenizer.convert_tokens_to_ids(tgt_code)
@@ -150,7 +155,7 @@ class TranslationService:
 
             return {
                 "translation": translation,
-                "model": "NLLB-200",
+                "model": self.model_version,
                 "source_lang": source_lang,
                 "target_lang": target_lang,
                 "timestamp": datetime.datetime.now().isoformat(),
@@ -160,7 +165,7 @@ class TranslationService:
         except Exception as e:
             return {
                 "translation": "",
-                "model": "NLLB-200",
+                "model": self.model_version,
                 "confidence": 0.0,
                 "timestamp": datetime.datetime.now().isoformat(),
                 "error": f"Translation failed: {str(e)}",

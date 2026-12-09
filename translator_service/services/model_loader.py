@@ -19,7 +19,7 @@ try:
         SpeechT5Tokenizer,
         VitsModel,
     )
-    from transformers.pipelines import pipeline as hf_pipeline
+    import numpy as np
 except ImportError as exc:
     raise ImportError(
         "Transformers and PyTorch are required. Install with 'pip install transformers torch'"
@@ -59,11 +59,13 @@ class ModelManager:
             tokenizer = load_tokenizer(
                 AutoTokenizer,
                 ModelIDs.NMT,
+                revision=os.getenv("NMT_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 local_files_only=False,
             )
             model = AutoModelForSeq2SeqLM.from_pretrained(
                 ModelIDs.NMT,
+                revision=os.getenv("NMT_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 torch_dtype=torch.float32 if DEVICE == "cpu" else torch.float16,
                 device_map="auto" if DEVICE != "cpu" else None,
@@ -86,11 +88,13 @@ class ModelManager:
             logger.info(f"Loading Idoma ASR model: {ModelIDs.ASR_IDOMA} on {DEVICE}")
             processor = AutoProcessor.from_pretrained(
                 ModelIDs.ASR_IDOMA,
+                revision=os.getenv("ASR_IDOMA_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 local_files_only=False,
             )
             model = Wav2Vec2ForCTC.from_pretrained(
                 ModelIDs.ASR_IDOMA,
+                revision=os.getenv("ASR_IDOMA_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 torch_dtype=torch.float32 if DEVICE == "cpu" else torch.float16,
                 device_map="auto" if DEVICE != "cpu" else None,
@@ -113,11 +117,13 @@ class ModelManager:
             logger.info(f"Loading English ASR model: {ModelIDs.ASR_ENGLISH} on {DEVICE}")
             processor = AutoProcessor.from_pretrained(
                 ModelIDs.ASR_ENGLISH,
+                revision=os.getenv("ASR_ENGLISH_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 local_files_only=False,
             )
             model = WhisperForConditionalGeneration.from_pretrained(
                 ModelIDs.ASR_ENGLISH,
+                revision=os.getenv("ASR_ENGLISH_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 torch_dtype=torch.float32 if DEVICE == "cpu" else torch.float16,
                 device_map="auto" if DEVICE != "cpu" else None,
@@ -150,7 +156,7 @@ class ModelManager:
             logger.info(f"Loading Idoma TTS model: {ModelIDs.TTS_IDOMA} on {DEVICE}")
 
             config = AutoConfig.from_pretrained(
-                ModelIDs.TTS_IDOMA, cache_dir=get_cache_dir()
+                ModelIDs.TTS_IDOMA, revision=os.getenv("TTS_IDOMA_REVISION") or None, cache_dir=get_cache_dir()
             )
             architecture = getattr(config, "model_type", "") or ""
             if architecture.lower() != "vits":
@@ -165,11 +171,13 @@ class ModelManager:
 
             tokenizer = AutoTokenizer.from_pretrained(
                 ModelIDs.TTS_IDOMA,
+                revision=os.getenv("TTS_IDOMA_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 local_files_only=False,
             )
             model = VitsModel.from_pretrained(
                 ModelIDs.TTS_IDOMA,
+                revision=os.getenv("TTS_IDOMA_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 # VITS vocoding is numerically sensitive; float16 produces noise on
                 # some checkpoints, so keep it in float32 and move the module.
@@ -183,7 +191,7 @@ class ModelManager:
             return (tokenizer, model)
 
     @staticmethod
-    def load_english_tts_pipeline() -> Tuple[Any, Any]:
+    def load_english_tts_pipeline() -> Tuple[Any, Any, Any, Any]:
         """Load SpeechT5 pipeline for English text-to-speech."""
         cache_key = "tts_english"
         with _cache_lock:
@@ -196,6 +204,7 @@ class ModelManager:
             # Load tokenizer
             tokenizer = SpeechT5Tokenizer.from_pretrained(
                 ModelIDs.TTS_ENGLISH,
+                revision=os.getenv("TTS_ENGLISH_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 local_files_only=False,
             )
@@ -203,6 +212,7 @@ class ModelManager:
             # Load model
             model = SpeechT5ForTextToSpeech.from_pretrained(
                 ModelIDs.TTS_ENGLISH,
+                revision=os.getenv("TTS_ENGLISH_REVISION") or None,
                 cache_dir=get_cache_dir(),
                 torch_dtype=torch.float32 if DEVICE == "cpu" else torch.float16,
                 device_map="auto" if DEVICE != "cpu" else None,
@@ -216,16 +226,12 @@ class ModelManager:
                 device_map="auto" if DEVICE != "cpu" else None,
             )
 
-            # Load speaker embeddings
-            embeddings_dataset = hf_pipeline(
-                "text-to-speech",
-                model=ModelIDs.TTS_ENGLISH,
-                pipeline_kwargs={"vocoder": vocoder},
-            )
-
-            _model_cache[cache_key] = (embeddings_dataset, vocoder)
-            logger.info("English TTS pipeline loaded successfully")
-            return (embeddings_dataset, vocoder)
+            speaker = np.load(os.environ["TTS_ENGLISH_SPEAKER_EMBEDDING"], allow_pickle=False)
+            if speaker.shape not in ((512,), (1, 512)) or not np.isfinite(speaker).all():
+                raise ValueError("Expected a finite 512-dimensional SpeechT5 speaker embedding")
+            embedding = torch.as_tensor(speaker, device=model.device, dtype=model.dtype).reshape(1, 512)
+            _model_cache[cache_key] = (tokenizer, model.eval(), vocoder.eval(), embedding)
+            return _model_cache[cache_key]
 
     @staticmethod
     def clear_cache() -> None:

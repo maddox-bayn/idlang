@@ -1,3 +1,4 @@
+import CorrectionMenu from "./CorrectionMenu";
 import { useState, useRef } from "react";
 import type { DirectMessage, User } from "../types";
 import { messageAction, sendMessage } from "../api/socialClient";
@@ -23,6 +24,7 @@ export default function MessageActions({
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [translationModel,setTranslationModel]=useState("");
   const [translation, setTranslation] = useState("");
   const [warning, setWarning] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,6 +61,7 @@ export default function MessageActions({
           action === "edit" ? body : undefined,
         );
         if (action === "translate") {
+          setTranslationModel(result.model || result.source || "");
           setTranslation(result.translation || "");
           setWarning(result.warning || "");
         } else {
@@ -212,7 +215,7 @@ export default function MessageActions({
       {notice && <p role="status">{notice}</p>}
       {translation && (
         <div className="mt-2 border-t border-white/25 pt-2">
-          <strong>Idoma translation</strong>
+          <strong>Idoma translation</strong><CorrectionMenu language="English" model={translationModel} input={message.body} original={translation} />
           <p className="whitespace-pre-wrap">{translation}</p>
           {warning && <p>{warning}</p>}
           <button className={button} onClick={() => setTranslation("")}>

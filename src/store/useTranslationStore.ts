@@ -84,17 +84,17 @@ export const useTranslationStore = create<TranslationState>((set, get) => ({
   error: null,
 
   // Actions
-  setMode: (mode) => set({ mode, translation: null, transcription: '', synthesizedAudio: null }),
+  setMode: (mode) => set({ mode, translation: null, transcription: '', synthesizedAudio: null, voiceWarning: undefined }),
   setDirection: (direction) => set({ direction, translation: null }),
   setInputText: (text) => set({ inputText: text, error: null }),
   setAudioBlob: (blob) => set({ audioBlob: blob, error: null }),
-  clearAudio: () => set({ audioBlob: null, synthesizedAudio: null, transcription: '' }),
+  clearAudio: () => set({ audioBlob: null, synthesizedAudio: null, transcription: '', translation:null, voiceWarning:undefined }),
   setTranscription: (transcription) => set({ transcription, error: null }),
   setTranslation: (translation) => set({ translation, error: null }),
   setSynthesizedAudio: (audio, voiceWarning) => set({ synthesizedAudio: audio, voiceWarning, error: null }),
   setError: (error) => set({ error }),
 
-  clearTranslation: () => set({ translation: null, transcription: '', synthesizedAudio: null }),
+  clearTranslation: () => set({ translation: null, transcription: '', synthesizedAudio: null, voiceWarning: undefined }),
 
   // Loading states
   setIsRecording: (isRecording) => set({ isRecording }),

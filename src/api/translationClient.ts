@@ -41,13 +41,26 @@ export class TranslationClient {
     return response.json();
   }
 
+  async speechCapabilities(signal?: AbortSignal): Promise<Record<string,{recognition:boolean;playback:boolean;translation?:boolean}>> {
+    const res = await fetchResponse(this.baseUrl+"/api/language-capabilities",{signal});
+    if (!res.ok) throw await responseError(res,"Speech readiness unavailable");
+    return res.json();
+  }
+
+  async playback(text:string,target:string,signal?:AbortSignal):Promise<Blob> {
+    const res = await fetchResponse(this.baseUrl+"/api/speech/play", {method:"POST", credentials:"include",signal,
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({text,target})},100_000);
+    if (!res.ok) throw await responseError(res,"Playback unavailable");
+    return res.blob();
+  }
+
   /**
    * Translate text between English and Idoma
    */
   async translateText(
     text: string,
     sourceLang: "English" | "Idoma" = "English",
-    targetLang: "English" | "Idoma" = "Idoma",
+    targetLang: "English" | "Idoma" | "Nigerian Pidgin" = "Idoma",
     signal?: AbortSignal
   ): Promise<TranslateResponse> {
     const response = await fetchResponse(`${this.baseUrl}/api/translate`, {

@@ -250,6 +250,7 @@ var migrations = []migrationFunc{
 	migratePasswordResets,
 	migrateFeedVideos,
 	migrateMessageActions,
+	migrateCorrections,
 }
 
 func runMigrations(database *sql.DB) error {

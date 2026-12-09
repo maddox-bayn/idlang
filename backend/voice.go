@@ -47,29 +47,91 @@ func finishVoiceTranslation(w http.ResponseWriter, r *http.Request, body io.Read
 	}
 	result.TranscribedText = transcript.Text
 	result.Timestamp = time.Now().UTC().Format(time.RFC3339)
-	payload, _ := json.Marshal(map[string]string{"text": result.Translation, "target_lang": target})
-	req, err := http.NewRequestWithContext(r.Context(), "POST", translatorBaseURL()+"/synthesize", bytes.NewReader(payload))
+	out := map[string]any{"transcription": json.RawMessage(raw), "translation": result, "timestamp": transcript.Timestamp}
+	audio, err := synthesize(r.Context(), result.Translation, target)
 	if err != nil {
-		writeError(w, 503, "Speech synthesis unavailable.")
-		return
+		out["voice_warning"] = "Translation ready. Speech playback is unavailable."
+	} else {
+		out["audio"] = audio
+		out["audio_format"] = "wav"
+	}
+	writeJSON(w, 200, out)
+}
+
+func synthesize(ctx context.Context, text, target string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	payload, _ := json.Marshal(map[string]string{"text": text, "target_lang": target})
+	req, err := http.NewRequestWithContext(ctx, "POST", translatorBaseURL()+"/synthesize", bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		writeError(w, 503, "Speech synthesis unavailable.")
-		return
+		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		writeError(w, 503, "Speech synthesis unavailable.")
-		return
+	if resp.StatusCode != 200 || resp.Header.Get("X-Voice-Warning") != "" || !strings.HasPrefix(resp.Header.Get("Content-Type"), "audio/") {
+		return nil, errors.New("target voice unavailable")
 	}
 	audio, err := readLimited(resp.Body, 16<<20)
 	if err != nil || len(audio) == 0 {
-		writeError(w, 502, "No usable speech received.")
+		return nil, errors.New("invalid audio")
+	}
+	return audio, nil
+}
+
+func playTranslation(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		methodNotAllowed(w, "POST")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"transcription": json.RawMessage(raw), "translation": result, "audio": audio, "audio_format": "wav", "voice_warning": resp.Header.Get("X-Voice-Warning"), "timestamp": transcript.Timestamp})
+	if !allowRate(w, r, "play:"+currentUser(r).ID, 120, time.Hour) {
+		return
+	}
+	var p struct {
+		Text   string
+		Target string
+	}
+	if decodeJSON(w, r, &p, 32<<10) != nil || (p.Target != "English" && p.Target != "Idoma" && p.Target != "Nigerian Pidgin") || strings.TrimSpace(p.Text) == "" || utf8.RuneCountInString(p.Text) > 5000 {
+		writeError(w, 400, "Invalid playback request.")
+		return
+	}
+	audio, err := synthesize(r.Context(), p.Text, p.Target)
+	if err != nil {
+		writeError(w, 503, "Translation ready. Audio is unavailable. Try playback again later.")
+		return
+	}
+	w.Header().Set("Content-Type", "audio/wav")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Write(audio)
+}
+
+func speechCapabilities(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "GET" {
+		methodNotAllowed(w, "GET")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", translatorBaseURL()+"/language-capabilities", nil)
+	if err == nil {
+		resp, err := http.DefaultClient.Do(req)
+		if err == nil {
+			defer resp.Body.Close()
+			var caps map[string]struct {
+				Translation bool `json:"translation"`
+				Recognition bool `json:"recognition"`
+				Playback    bool `json:"playback"`
+			}
+			if resp.StatusCode == 200 && json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&caps) == nil && len(caps) > 0 {
+				writeJSON(w, 200, caps)
+				return
+			}
+		}
+	}
+	writeError(w, 503, "Speech readiness is unavailable.")
 }
 
 func handleReady(w http.ResponseWriter, r *http.Request) {

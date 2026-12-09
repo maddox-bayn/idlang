@@ -338,7 +338,7 @@ export async function fetchMessages(
 }
 
 export function messageAction(id: string, revision: number, action: string, body?: string) {
-  return requestJSON<{ revision?: number; translation?: string; warning?: string }>("/api/messages/action", {
+  return requestJSON<{ revision?: number; translation?: string; warning?: string; model?:string; source?:string }>("/api/messages/action", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({id, revision, action, body}),
   }, action === "translate" ? 95000 : undefined);
@@ -527,3 +527,23 @@ export function requestPasswordReset(email: string) {
 export function resetPassword(token: string, password: string) {
   return requestJSON("/api/auth/reset-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({token,password}) });
 }
+
+export interface CorrectionDraft {
+  language: string;
+  input: string;
+  original: string;
+  proposed: string;
+  model?: string;
+}
+export interface PendingCorrection extends CorrectionDraft {
+  id: number;
+  provenance: string;
+}
+export function submitCorrection(draft: CorrectionDraft) {
+  return requestJSON("/api/corrections", {method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify(draft)});
+}
+export const pendingCorrections = () => requestJSON<PendingCorrection[]>("/api/admin/corrections");
+export function decideCorrection(id: number, status: "approved" | "rejected") {
+  return requestJSON("/api/admin/corrections",{method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status})});
+}
+export const trainingExportURL = API_BASE + "/api/admin/training-pairs";

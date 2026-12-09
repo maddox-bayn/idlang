@@ -10,6 +10,7 @@ import backup_backend as backend
 
 @pytest.fixture
 def client(monkeypatch):
+    monkeypatch.setattr(backend, "capabilities", {lang: {"recognition": True, "playback": True} for lang in ("English", "Idoma")})
     nmt = Mock(unsupported=None, warning=None)
     nmt.translate.return_value = {
         "translation": "Olé", "source_lang": "English", "target_lang": "Idoma",

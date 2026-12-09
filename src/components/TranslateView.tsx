@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslationStore } from "../store/useTranslationStore";
 import AudioRecorder from "./AudioRecorder";
+import PidginOutput from "./PidginOutput";
+import CorrectionMenu from "./CorrectionMenu";
 import AudioPlayer from "./AudioPlayer";
 import { translationClient, TranslationAPIError } from "../api/translationClient";
 import { fetchSavedItems, saveItem, unsaveItem } from "../api/socialClient";
@@ -89,8 +91,15 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
     clearAudio,
   } = useTranslationStore();
 
+  const [caps,setCaps] = useState<Record<string,{recognition:boolean;playback:boolean;translation?:boolean}>>({});
+  const [capCheck,refreshCaps] = useState(0);
+  useEffect(()=>{
+    const controller = new AbortController();
+    translationClient.speechCapabilities(controller.signal).then(value=>{if (!controller.signal.aborted) setCaps(value);}).catch(()=>{if(!controller.signal.aborted)setCaps({});});
+    return ()=>controller.abort();
+  },[capCheck]);
   const isBusy = isTranslating || isTranscribing || isSynthesizing;
-  const savedSourceText = mode === "text" ? inputText : transcription || inputText;
+  const savedSourceText = translation?.sourceText || "";
   const savedTranslationId = translation ? stableTranslationId(savedSourceText, translation.translation) : "";
 
   useEffect(() => {
@@ -141,11 +150,12 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
   const targetLang = direction === "en-to-id" ? "Idoma" : "English";
 
   async function handleTranslate() {
-    const text = inputText.trim();
+    const text = (mode === "text" ? inputText : transcription).trim();
     if (!text || !checkAccess() || text.length > 4000) return;
     const controller = beginOperation();
     if (!controller) return;
 
+    setSynthesizedAudio(null);
     setIsTranslating(true);
     setError(null);
     setTranslation(null);
@@ -153,7 +163,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
     try {
       const data = await translationClient.translateText(text, sourceLang, targetLang, controller.signal);
       if (controller.signal.aborted) return;
-      setTranslation(data);
+      setTranslation({...data,sourceText:text,source_lang:sourceLang,target_lang:targetLang});
       addToHistory(data, text);
       trialCompleted();
     } catch (err) {
@@ -180,17 +190,6 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
       if (controller.signal.aborted) return;
       setTranscription(transcribeData.transcription);
 
-      // Step 2: Translate transcription
-      const translateData = await translationClient.translateText(
-        transcribeData.transcription,
-        sourceLang,
-        targetLang,
-        controller.signal
-      );
-      if (controller.signal.aborted) return;
-      setTranslation(translateData);
-      addToHistory(translateData, transcribeData.transcription);
-      trialCompleted();
     } catch (err) {
       if (!controller.signal.aborted) translationFailed(err);
     } finally {
@@ -214,7 +213,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
       const data = await translationClient.fullPipeline(audioBlob, sourceLang, controller.signal);
       if (controller.signal.aborted) return;
       setTranscription(data.transcription.transcription);
-      setTranslation(data.translation);
+      setTranslation({...data.translation,sourceText:data.transcription.transcription,source_lang:sourceLang,target_lang:targetLang});
       setSynthesizedAudio(data.audio ? `data:audio/wav;base64,${data.audio}` : null, data.voiceWarning);
       addToHistory(data.translation, data.transcription.transcription);
       trialCompleted();
@@ -226,8 +225,20 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
     }
   }
 
+  async function playResult() {
+    if (!translation || isBusy) return;
+    if (!isAuthenticated) {onRequireAuth();return;}
+    const controller=beginOperation(); if (!controller) return;
+    setIsSynthesizing(true);
+    try {
+      const blob=await translationClient.playback(translation.translation,targetLang,controller.signal);
+      if (!controller.signal.aborted) setSynthesizedAudio(URL.createObjectURL(blob));
+    } catch(err) {if (!controller.signal.aborted) setSynthesizedAudio(null,err instanceof Error?err.message:"Playback unavailable.");}
+    finally {operation.current=null;if (!controller.signal.aborted) setIsSynthesizing(false);}
+  }
+
   function handleAudioRecorded(blob: Blob) {
-    setAudioBlob(blob);
+    clearAudio();setTranslation(null);setAudioBlob(blob);
 
   }
 
@@ -281,7 +292,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
           disabled={isBusy || isRecording}
           aria-label={`Switch direction. Currently ${sourceLang} to ${targetLang}`}
           onClick={() => {
-            setDirection(direction === "en-to-id" ? "id-to-en" : "en-to-id");
+            clearAudio();setDirection(direction === "en-to-id" ? "id-to-en" : "en-to-id");
           }}
           className="flex items-center gap-2 rounded-lg border border-red-900/30 bg-neutral-950 px-4 py-2 text-xs font-semibold text-neutral-300 transition-all hover:border-red-600 hover:text-red-400"
         >
@@ -329,7 +340,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
           <AudioRecorder
             onAudioRecorded={handleAudioRecorded}
             maxDuration={30}
-            disabled={isBusy}
+            disabled={isBusy || !caps[sourceLang]?.recognition}
             className="w-full"
           />
         )}
@@ -337,6 +348,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
 
       {mode === "text" && <p id="translation-input-help" className="text-xs text-neutral-400">{inputText.length.toLocaleString()} / 4,000 characters · Enter adds a line; Ctrl/⌘ + Enter translates.</p>}
 
+      {mode !== "text" && !caps[sourceLang]?.recognition && <p role="status">{sourceLang} speech recognition is unavailable. You can still type your text. <button className="underline" onClick={()=>refreshCaps(n=>n+1)}>Check again</button></p>}
       {/* Record Button (for speech modes) */}
       {mode !== "text" && !audioBlob && (
         <div className="flex items-center justify-center py-2">
@@ -368,11 +380,11 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
       {/* Translate Button */}
       <button
         onClick={
-          mode === "text" ? handleTranslate : mode === "speech" ? handleTranscribeAndTranslate : handleFullPipeline
+          mode === "text" || transcription ? handleTranslate : mode === "full" && !isAuthenticated ? handleFullPipeline : handleTranscribeAndTranslate
         }
         disabled={
           (mode === "text" && !inputText.trim()) ||
-          (mode !== "text" && !audioBlob) ||
+          (mode !== "text" && (!audioBlob || (!transcription && !caps[sourceLang]?.recognition))) ||
           isBusy || isRecording || authLoading || (!isAuthenticated && trialRemaining === null)
         }
         className="flex items-center justify-center gap-2 rounded-lg bg-red-900 px-6 py-3 text-sm font-semibold text-red-100 transition-all hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40"
@@ -384,12 +396,12 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-red-300 border-t-transparent" />
             Processing...
           </>
-        ) : mode === "text" ? (
+        ) : mode === "text" || transcription ? (
           `Translate to ${targetLang}`
         ) : mode === "speech" ? (
-          "Transcribe & Translate"
+          "Transcribe recording"
         ) : (
-          "Translate and play audio"
+          isAuthenticated ? "Transcribe recording" : "Translate recording"
         )}
       </button>
 
@@ -399,7 +411,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
           <label className="text-xs font-medium uppercase tracking-widest text-neutral-300">
             Transcription
           </label>
-          <p className="mt-2 font-heading text-sm text-red-300">{transcription}</p>
+          <textarea aria-label="Edit transcript" disabled={isBusy} maxLength={4000} className="w-full bg-neutral-950 p-2" value={transcription} onChange={e=>{setTranscription(e.target.value);setTranslation(null);setSynthesizedAudio(null);}}/>
         </div>
       )}
 
@@ -414,6 +426,7 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
       {translation && (
         <section aria-label="Translation result" aria-live="polite" className="break-words rounded-lg border border-red-700/30 bg-neutral-950 p-6">
           <div className="flex items-center justify-between gap-3"><label className="text-xs font-medium uppercase tracking-widest text-neutral-300">Translation</label>{isAuthenticated && <button onClick={() => void toggleSaveTranslation()} aria-pressed={isSaved} className="rounded border border-red-900 px-3 py-1.5 text-xs text-red-200 hover:bg-red-950">{isSaved ? "★ Saved" : "☆ Save for review"}</button>}</div>
+          {translation.sourceText && <CorrectionMenu key={JSON.stringify([translation.sourceText,translation.translation,translation.source_lang])} input={translation.sourceText} language={translation.source_lang || sourceLang} original={translation.translation} model={translation.model} onRequireAuth={isAuthenticated ? undefined : onRequireAuth}/>}
           {saveFeedback && <p role="status" className="mt-2 text-xs text-green-300">{saveFeedback}</p>}
           {translation.translation === "Missing from Idlang archives." ? (
             <div className="mt-2">
@@ -448,13 +461,17 @@ export default function TranslateView({ isAuthenticated, authLoading, onRequireA
             </p>
           )}
 
+          {isAuthenticated && translation.sourceText && caps["Nigerian Pidgin"]?.translation && <PidginOutput key={JSON.stringify([translation.sourceText,translation.translation])} english={sourceLang === "English" ? translation.sourceText : translation.translation} canPlay={caps["Nigerian Pidgin"].playback}/>}
           {/* Synthesized Audio (for full pipeline) */}
-          {synthesizedAudio && mode === "full" && (
+          {caps[targetLang]?.playback ? <button type="button" className="mt-3 rounded border border-red-900 px-3 py-1" disabled={isBusy} onClick={()=>void playResult()}>{voiceWarning ? "Retry playback" : "Play translation"}</button> :
+            <p className="mt-2 text-xs text-neutral-400">{targetLang} playback is unavailable. <button className="underline" onClick={()=>refreshCaps(n=>n+1)}>Check again</button></p>}
+          {voiceWarning && <p role="status">{voiceWarning}</p>}
+          {synthesizedAudio && (
             <div className="mt-4 rounded-lg border border-red-900/20 bg-neutral-900 p-4">
               <label className="text-xs font-medium uppercase tracking-widest text-neutral-300">
                 Synthesized Speech
               </label>
-              {voiceWarning && <p role="note" className="my-2 text-sm text-amber-300">{voiceWarning}</p>}
+
               <AudioPlayer audioUrl={synthesizedAudio} className="mt-2 w-full" />
             </div>
           )}
