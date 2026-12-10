@@ -3,11 +3,19 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
+
+// Select an actual account row only when the legacy role is unambiguous.
+const assignSoleAdmin = `INSERT INTO first_admin(singleton,user_id)
+    SELECT 1,u.id FROM users AS u WHERE u.role='admin'
+    AND NOT EXISTS (SELECT 1 FROM users AS other WHERE other.role='admin' AND other.id<>u.id)
+    AND NOT EXISTS (SELECT 1 FROM first_admin WHERE singleton=1)
+    ON CONFLICT(singleton) DO NOTHING`
 
 // Older installations recorded roles but not the order administrators were appointed.
 func migrateFirstAdmin(database *sql.DB) error {
@@ -15,11 +23,13 @@ func migrateFirstAdmin(database *sql.DB) error {
         singleton INTEGER PRIMARY KEY CHECK(singleton=1), user_id TEXT NOT NULL
     )`)
 	if err != nil {
-		return err
+		return fmt.Errorf("create first_admin: %w", err)
 	}
-	_, err = database.Exec(`INSERT OR IGNORE INTO first_admin(singleton,user_id)
-        SELECT 1, MIN(id) FROM users WHERE role='admin' HAVING COUNT(*)=1`)
-	return err
+	_, err = database.Exec(assignSoleAdmin)
+	if err != nil {
+		return fmt.Errorf("assign sole admin: %w", err)
+	}
+	return nil
 }
 
 // A trusted operator can identify the original admin on a legacy multi-admin database.
