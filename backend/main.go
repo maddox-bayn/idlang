@@ -220,6 +220,7 @@ func main() {
 	mux.HandleFunc("/api/learning/challenges", requireAuth(learnerTasks))
 	mux.HandleFunc("/api/admin/overview", requireRole("admin", handleAdminOverview))
 	mux.HandleFunc("/api/admin/activity", requireRole("admin", handleAdminActivity))
+	mux.HandleFunc("/api/admin/grant", requireRole("admin", grantAdmin))
 	mux.HandleFunc("/api/admin/users", requireRole("admin", handleAdminUsers))
 	mux.HandleFunc("/api/admin/library", requireRole("admin", handleAdminLibrary))
 	mux.HandleFunc("/api/generate-lesson", handleGenerateLesson)
