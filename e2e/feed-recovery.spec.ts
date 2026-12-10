@@ -85,3 +85,30 @@ test("prepared feed clips show a poster and play without fetching the original",
   await expect.poll(() => video.evaluate(element => element.currentTime)).toBeGreaterThan(0);
   expect(originalRequests).toBe(0);
 });
+
+test("starting a second feed video pauses the first and scrolling away pauses the second", async ({page}) => {
+  const user = {id:"learner", username:"learner", display_name:"Learner", role:"member"};
+  const posts = Array.from({length:6}, (_, index) => ({
+    id:String(index), user_id:user.id, author:user, content:"Clip " + index,
+    media_type:"video", media_url:"/uploads/media/fixture.webm", created_at:"2026-01-01",
+  }));
+  await page.setViewportSize({width:900,height:1800});
+  await page.route(url => url.pathname.startsWith("/api/"), route => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({json:path === "/api/auth/me" ? {user} : path === "/api/posts" ? {total:posts.length,posts} : {}});
+  });
+  await page.route("**/uploads/media/fixture.webm", route => route.fulfill({path:"e2e/fixtures/playback.webm",contentType:"video/webm"}));
+  await page.goto("/?view=feed");
+  const videos = page.locator("video");
+  for (const index of [0,1]) {
+    await videos.nth(index).evaluate(async video => {
+      video.muted = true;
+      video.loop = true;
+      await video.play();
+    });
+    await expect.poll(() => videos.nth(index).evaluate(video => video.paused)).toBe(false);
+  }
+  await expect.poll(() => videos.first().evaluate(video => video.paused)).toBe(true);
+  await videos.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => videos.nth(1).evaluate(video => video.paused)).toBe(true);
+});

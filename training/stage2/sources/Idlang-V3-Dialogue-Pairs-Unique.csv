@@ -1,0 +1,105 @@
+idoma,english,category,dialect,source,confidence,dialogue_id,speaker
+Nma one,Good evening,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_001,A
+"Nma one, agbehii?","Good evening, how are you?",market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_001,B
+"Mgbehi, ahinya","I am alright, thank you",market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_001,A
+Ng la okpa anma oja,I bought book from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_001,B
+Nge na okpa Elo,I have five book,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_001,A
+Ahinya,Thank you,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_001,B
+Ng la eko anma oja,I bought watch from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_002,B
+Nge na eko Ene,I have four watch,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_002,A
+Nma ochi,Good morning,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_003,A
+"Nma ochi, agbehii?","Good morning, how are you?",market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_003,B
+Nge na okpa Eta,I have three book,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_003,A
+Ng la ochi anma oja,I bought chair from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_004,B
+Nge na ochi Ene,I have four chair,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_004,A
+Nge na eko Eye,I have one watch,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_005,A
+Ng la alemu anma oja,I bought orange from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_006,B
+Nge na alemu Elo,I have five orange,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_006,A
+Nge na okpa Eye,I have one book,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_008,A
+Ng la akumba anma oja,I bought coconut from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_009,B
+Nge na akumba Ene,I have four coconut,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_009,A
+Ng la enu anma oja,I bought hoe from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_010,B
+Nge na enu Ofu,I have twenty hoe,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_010,A
+Ng la ohila anma oja,I bought cassava from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_011,B
+Nge na ohila Elo,I have five cassava,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_011,A
+Nge na alemu Epa,I have two orange,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_013,A
+Nma eno,Good afternoon,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_015,A
+"Nma eno, agbehii?","Good afternoon, how are you?",market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_015,B
+Nge na enu Eye,I have one hoe,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_015,A
+Nge na ochi Ofu,I have twenty chair,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_016,A
+Nge na ohila Eye,I have one cassava,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_017,A
+Ng la igbamkpa anma oja,I bought maize from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_018,B
+Nge na igbamkpa Igwo,I have ten maize,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_018,A
+Nge na eko Epa,I have two watch,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_019,A
+Nge na ochi Eye,I have one chair,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_020,A
+Ng la uchi anma oja,I bought yam from the market,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_021,B
+Nge na uchi Eta,I have three yam,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_021,A
+Nge na igbamkpa Epa,I have two maize,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_023,A
+Nge na enu Eta,I have three hoe,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_026,A
+Nge na okpa Ofu,I have twenty book,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_027,A
+Nge na alemu Igwo,I have ten orange,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_029,A
+Nge na uchi Eye,I have one yam,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_031,A
+Nge na alemu Ene,I have four orange,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_035,A
+Nge na uchi Epa,I have two yam,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_038,A
+Nge na ohila Eta,I have three cassava,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_039,A
+Nge na eko Elo,I have five watch,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_040,A
+Nge na uchi Elo,I have five yam,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_042,A
+Nge na ohila Igwo,I have ten cassava,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_043,A
+Nge na igbamkpa Ofu,I have twenty maize,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_045,A
+Nge na okpa Ene,I have four book,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_050,A
+Nge na akumba Elo,I have five coconut,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_051,A
+Nge na akumba Eye,I have one coconut,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_053,A
+Nge na okpa Epa,I have two book,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_055,A
+Nge na ochi Epa,I have two chair,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_057,A
+Nge na igbamkpa Ene,I have four maize,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_064,A
+Nge na akumba Epa,I have two coconut,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_065,A
+Nge na uchi Ofu,I have twenty yam,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_068,A
+Nge na alemu Eta,I have three orange,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_069,A
+Nge na alemu Eye,I have one orange,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_070,A
+Nge na enu Igwo,I have ten hoe,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_073,A
+Nge na eko Ofu,I have twenty watch,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_075,A
+Nge na enu Elo,I have five hoe,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_076,A
+Nge na igbamkpa Elo,I have five maize,market,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_079,A
+"Mgbehi, nge la eho","I am alright, I am at the farm",farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_081,A
+Abo mno achi eho,Abo weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_081,B
+Abo he odre mla ehi,Abo cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_081,A
+Ahinya o'wa,Welcome,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_081,B
+Ada mno achi eho,Ada weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_082,B
+Oko he odre mla ehi,Oko cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_082,A
+Enuwa he odre mla ehi,Enuwa cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_083,A
+Ode mno achi eho,Ode weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_084,B
+Enuwa mno achi eho,Enuwa weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_085,B
+Etta he odre mla ehi,Etta cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_085,A
+Oko mno achi eho,Oko weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_086,B
+Etta mno achi eho,Etta weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_089,B
+Ada he odre mla ehi,Ada cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_089,A
+Ene mno achi eho,Ene weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_090,B
+Ene he odre mla ehi,Ene cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_091,A
+Ode he odre mla ehi,Ode cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_098,A
+Okpani mno achi eho,Okpani weeded grass at the farm,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_099,B
+Okpani he odre mla ehi,Okpani cooked food with a pot,farm,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_100,A
+"Nma ochi, ahinya o'wa","Good morning, welcome",church_community,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_141,B
+Agbehii?,How are you?,church_community,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_141,A
+Hokonu t'ache k'oluo,Greet your people,church_community,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_141,A
+"Olohi, nge h'okonu tua","Okay, I will",church_community,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_141,B
+Owe ko gbu o,Safe journey,church_community,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_141,A
+Agaa ee?,Have you arrived?,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_171,A
+"Mgbehi, nge agaa","I am alright, I have arrived",family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_171,B
+Iyawu kuo be?,How was your journey?,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_171,A
+Iyawu kuo mgbehi,The journey was fine,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_171,B
+Etta la Otukpo,Etta lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_171,A
+Ode je okpa le Ada,Ode gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_171,B
+Okpani la Otukpo,Okpani lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_172,A
+Okpani je okpa le Ada,Okpani gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_172,B
+Oko je okpa le Ada,Oko gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_174,B
+Ode la Otukpo,Ode lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_175,A
+Ada je okpa le Ada,Ada gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_175,B
+Enuwa je okpa le Ada,Enuwa gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_176,B
+Abo la Otukpo,Abo lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_177,A
+Ene la Otukpo,Ene lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_178,A
+Enuwa la Otukpo,Enuwa lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_180,A
+Ada la Otukpo,Ada lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_183,A
+Etta je okpa le Ada,Etta gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_183,B
+Abo je okpa le Ada,Abo gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_188,B
+Ene je okpa le Ada,Ene gave a book to Ada,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_189,B
+Oko la Otukpo,Oko lives at Otukpo,family_home,Central Idoma - Otukpo/Ohimini,v3_dialogue_template,medium,dlg_190,A

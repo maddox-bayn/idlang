@@ -1,0 +1,129 @@
+idoma,english,category,source,confidence
+Nma ochi,Good morning,greeting,wikivoyage,high
+Nma eno,Good afternoon,greeting,wikivoyage,high
+Nma one,Good evening,greeting,wikivoyage,high
+Nmo gb'ochi,Good night,greeting,wikivoyage,high
+Agbehii?,How are you?,greeting,wikivoyage,high
+Mgbehi,I am alright,greeting,wikivoyage,high
+Iche be?,How is the day?,greeting,wikivoyage,high
+Ahinya,Thank you,greeting,wikivoyage,high
+Ahinya o'wa,Welcome,greeting,wikivoyage,high
+Agaa ee?,Have you arrived?,greeting,wikivoyage,high
+Iyawu kuo be?,How was your journey?,greeting,wikivoyage,high
+Owe ko gbu o,Safe journey,greeting,wikivoyage,high
+Hokonu t'ache k'oluo,Greet your people,greeting,wikivoyage,high
+"Olohi, Nge h'okonu tua","Okay, I will",greeting,wikivoyage,medium
+Oje emla yo ya aa?,What time is it?,time,wikivoyage,high
+Eye,One,number,wikivoyage,high
+Epa,Two,number,wikivoyage,high
+Eta,Three,number,wikivoyage,high
+Ene,Four,number,wikivoyage,high
+Elo,Five,number,wikivoyage,high
+Eli,Six,number,wikivoyage,high
+Ahapa,Seven,number,wikivoyage,high
+Ahata,Eight,number,wikivoyage,high
+Ahane,Nine,number,wikivoyage,high
+Igwo,Ten,number,wikivoyage,high
+Igwole,Eleven,number,wikivoyage,high
+Igwepa,Twelve,number,wikivoyage,high
+Igweta,Thirteen,number,wikivoyage,high
+Igwene,Fourteen,number,wikivoyage,high
+Igweho,Fifteen,number,wikivoyage,high
+Ofu,Twenty,number,wikivoyage,high
+Ofucheho,Twenty-five,number,wikivoyage,high
+Ofuchigwo,Thirty,number,wikivoyage,high
+Ofuepa,Forty,number,wikivoyage,high
+Ofeta,Sixty,number,wikivoyage,high
+Ofene,Eighty,number,wikivoyage,high
+Ofeho,One hundred,number,wikivoyage,high
+Onobi,Black,colour,wikivoyage,high
+Eenehe,White,colour,wikivoyage,high
+Onowa,Red,colour,wikivoyage,high
+Odo,Yellow,colour,wikivoyage,high
+Iwoho,Green,colour,wikivoyage,high
+Odufa,Blue,colour,wikivoyage,high
+Ugb'icho,Plane,transport,wikivoyage,high
+Oko,Canoe,transport,wikivoyage,high
+Obus,Bus,transport,wikivoyage,high
+Egle,Bicycle,transport,wikivoyage,high
+Omoto,Car,transport,wikivoyage,high
+Ugbo,Train,transport,wikivoyage,high
+Eyi,Head,body,wikivoyage,high
+Inyileyi,Hair,body,wikivoyage,high
+Udobu,Forehead,body,wikivoyage,high
+Aho,Ear,body,wikivoyage,high
+Enwu,Nose,body,wikivoyage,high
+Okonu,Mouth,body,wikivoyage,high
+Ayinu,Teeth,body,wikivoyage,high
+Igbilenyi,Tongue,body,wikivoyage,high
+Agba,Jaw,body,wikivoyage,high
+Awa,Cheek,body,wikivoyage,high
+Oko,Neck,body,wikivoyage,high
+Igbihi,Back,body,wikivoyage,high
+Otu,Chest,body,wikivoyage,high
+Ame,Breast,body,wikivoyage,high
+Ipu,Stomach,body,wikivoyage,high
+Ohi,Waist,body,wikivoyage,high
+Udo,Abdomen,body,wikivoyage,high
+Acha,Armpit,body,wikivoyage,high
+Ikpo,Leg,body,wikivoyage,high
+Aga,Fingers,body,wikivoyage,high
+Ada'um,Father,family,wikivoyage,high
+Ene'um,Mother,family,wikivoyage,high
+Oine,Sibling,family,wikivoyage,high
+Oyi,Child,family,wikivoyage,high
+Onya,Wife,family,wikivoyage,high
+Oba,Husband,family,wikivoyage,high
+Aplle,Twin,family,wikivoyage,medium
+Ohili,In-law,family,wikivoyage,high
+Onyakwuoche,Elder,family,wikivoyage,high
+Okoho,Okoho soup,food,general,high
+Onihi,Pounded yam,food,general,high
+Okpa,Bean cake,food,wikivoyage,high
+Ukamu,Millet meal,food,wikivoyage,high
+Igbamkpa,Maize,food,idomaland,high
+Ohila,Cassava,food,idomaland,high
+Alemu,Orange,food,idomaland,high
+Akumba,Coconut,food,idomaland,high
+Oho Obobo,Egusi soup,food,idomaland,high
+Alekwu,Ancestral spirits,culture,general,high
+Och'Idoma,King of Idoma / Paramount ruler,culture,general,high
+Otukpo,Otukpo (Idoma capital town),place,general,high
+Apa,Apa (ancestral homeland),place,general,high
+apa,lizard,animal,ucla,high
+aba,palm nut,nature,ucla,high
+ata,cricket,animal,ucla,high
+ada,father,family,ucla,high
+aca,wing,body,ucla,high
+aka,wheel,object,ucla,high
+aga,axe,object,ucla,high
+ama,bell,object,ucla,high
+afa,blessing,culture,ucla,high
+osi,answer,general,ucla,high
+oja,width,general,ucla,high
+aha,walk,verb,ucla,high
+igbi,snail,animal,ucla,high
+Nge na Eye oyi,I have one child,template_family,synthetic_template,low
+"Ahinya, nge na Eye","Thank you, I have one",template_greeting,synthetic_template,low
+Nge na Epa oyi,I have two child,template_family,synthetic_template,low
+"Ahinya, nge na Epa","Thank you, I have two",template_greeting,synthetic_template,low
+Nge na Eta oyi,I have three child,template_family,synthetic_template,low
+"Ahinya, nge na Eta","Thank you, I have three",template_greeting,synthetic_template,low
+Nge na Ene oyi,I have four child,template_family,synthetic_template,low
+"Ahinya, nge na Ene","Thank you, I have four",template_greeting,synthetic_template,low
+Nge na Elo oyi,I have five child,template_family,synthetic_template,low
+"Ahinya, nge na Elo","Thank you, I have five",template_greeting,synthetic_template,low
+"Nma ochi, agbehii?","Good morning, how are you?",dialogue,synthetic_template,low
+"Mgbehi, ahinya","I am alright, thank you",dialogue,synthetic_template,low
+"Nma eno, iche be?","Good afternoon, how is the day?",dialogue,synthetic_template,low
+Agaa ee? Nma one,Have you arrived? Good evening,dialogue,synthetic_template,low
+"Ahinya o'wa, hokonu t'ache k'oluo","Welcome, greet your people",dialogue,synthetic_template,low
+"Owe ko gbu o, iyawu kuo be?","Safe journey, how was your journey?",dialogue,synthetic_template,low
+Ada'um nge na Otukpo,My father is in Otukpo,template_place,synthetic_template,low
+Ene'um nge na Otukpo,My mother is in Otukpo,template_place,synthetic_template,low
+Oyi nge na Otukpo,The child is in Otukpo,template_place,synthetic_template,low
+Nge na oyi epa,I have two children,template_family,synthetic_template,low
+Okoho na onihi,Okoho and pounded yam,template_food,synthetic_template,low
+"Ahinya, okoho na onihi","Thank you, okoho and pounded yam",template_food,synthetic_template,low
+Eyi na onowa,The head is red - colour practice,template_colour,synthetic_template,low
+Onobi na eenehe,Black and white,template_colour,synthetic_template,low
