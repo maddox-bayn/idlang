@@ -138,7 +138,15 @@ serve `index.html` for `/admin` and `/admin/` when visited directly.
    already signed in before promotion. The session resolves the current role
    from the database on every protected request.
 
-There is no default administrator password and no public promotion endpoint.
+The first administrator can open **Accounts**, select **Make admin** beside a registered member and enter their own current password. Each promotion requires a fresh password check. The promoted account signs in again to use admin access. Other administrators keep their ordinary admin permissions.
+
+An upgrade identifies the first administrator automatically when exactly one admin role exists. If several already exist, the database has no historical promotion order. A trusted operator must identify the original administrator once, using the same database as the server:
+
+```sh
+./idlang-backend identify-first-admin ORIGINAL_ADMIN_EMAIL
+```
+
+The designation stays attached to the account ID across password or email changes.
 Registration always creates a member and rejects a supplied `role` field.
 The promotion command only upgrades an existing active account with a password.
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import GrantAdmin from "./GrantAdmin";
 import CorrectionReview from "./CorrectionReview";
 import CourseEditor from "./CourseEditor";
 import ChallengeTasks from "./ChallengeTasks";
@@ -28,6 +29,7 @@ export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [showLogin, setShowLogin] = useState(false);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [canGrant, setCanGrant] = useState(false);
   const [users, setUsers] = useState<AdminAccount[]>([]);
   const [drafts, setDrafts] = useState<Book[]>([]);
   const [userPage, setUserPage] = useState(1);
@@ -56,7 +58,7 @@ export default function AdminPage() {
         }
         case "accounts": {
           const result = await fetchAdminUsers(userPage);
-          if (!cancelled) { setUsers(result.users); setUserTotal(result.total); }
+          if (!cancelled) { setCanGrant(result.can_grant_admin); setUsers(result.users); setUserTotal(result.total); }
           break;
         }
         case "library": {
@@ -114,7 +116,7 @@ export default function AdminPage() {
         <a className={button} href="#library">Open library review queue</a></>}
         {busy && <p role="status" className="text-red-300">Loading…</p>}
         {section === "accounts" && <section className="space-y-4"><h2 className="font-heading text-xl">Registered accounts</h2>
-          <div className="overflow-x-auto rounded-xl border border-red-900/40"><table className="w-full text-left text-sm"><thead className="bg-neutral-950 text-neutral-400"><tr>{["Name", "Username", "Role", "Status"].map(label => <th key={label} className="p-3">{label}</th>)}</tr></thead><tbody>{users.map(account => <tr key={account.id} className="border-t border-red-950"><td className="p-3">{account.display_name}</td><td className="p-3">@{account.username}</td><td className="p-3">{account.role}</td><td className="p-3">{account.status}</td></tr>)}</tbody></table></div>
+          <div className="overflow-x-auto rounded-xl border border-red-900/40"><table className="w-full text-left text-sm"><thead className="bg-neutral-950 text-neutral-400"><tr>{["Name", "Username", "Role", "Status", ...(canGrant ? ["Admin access"] : [])].map(label => <th key={label} className="p-3">{label}</th>)}</tr></thead><tbody>{users.map(account => <tr key={account.id} className="border-t border-red-950"><td className="p-3">{account.display_name}</td><td className="p-3">@{account.username}</td><td className="p-3">{account.role}</td><td className="p-3">{account.status}</td>{canGrant && <td className="p-3">{account.can_be_promoted && <GrantAdmin account={account} onGranted={() => setUsers(list => list.map(item => item.id === account.id ? {...item, role:"admin", can_be_promoted:false} : item))}/>}</td>}</tr>)}</tbody></table></div>
           <div className="flex items-center gap-3"><button className={button} disabled={busy || userPage === 1} onClick={() => setUserPage(value => value - 1)}>Previous</button><span className="text-sm">Page {userPage}</span><button className={button} disabled={busy || userPage * 25 >= userTotal} onClick={() => setUserPage(value => value + 1)}>Next</button></div>
         </section>}
         {section === "curriculum" && <CourseEditor/>}

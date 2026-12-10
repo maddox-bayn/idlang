@@ -481,9 +481,9 @@ export async function fetchUsers(): Promise<User[]> {
 }
 
 export interface AdminOverview { users: number; posts: number; drafts: number; database: string }
-export interface AdminAccount { id: string; username: string; display_name: string; role: string; status: string; created_at: string }
+export interface AdminAccount { can_be_promoted: boolean; id: string; username: string; display_name: string; role: string; status: string; created_at: string }
 export function fetchAdminOverview(): Promise<AdminOverview> { return requestJSON("/api/admin/overview"); }
-export function fetchAdminUsers(page = 1): Promise<{ users: AdminAccount[]; total: number; page: number; limit: number }> {
+export function fetchAdminUsers(page = 1): Promise<{ can_grant_admin: boolean; users: AdminAccount[]; total: number; page: number; limit: number }> {
   return requestJSON(`/api/admin/users?page=${page}`);
 }
 export function fetchAdminLibrary(page = 1, status = "draft"): Promise<{ items: Book[]; total: number; page: number; limit: number }> {
@@ -547,3 +547,11 @@ export function decideCorrection(id: number, status: "approved" | "rejected") {
   return requestJSON("/api/admin/corrections",{method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify({id,status})});
 }
 export const trainingExportURL = API_BASE + "/api/admin/training-pairs";
+
+
+export function grantAdminAccess(accountID: string, password: string) {
+  return requestJSON("/api/admin/grant", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({account_id: accountID, password}),
+  });
+}

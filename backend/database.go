@@ -251,6 +251,7 @@ var migrations = []migrationFunc{
 	migrateFeedVideos,
 	migrateMessageActions,
 	migrateCorrections,
+	migrateFirstAdmin,
 }
 
 func runMigrations(database *sql.DB) error {
