@@ -1,3 +1,4 @@
+import useFeedPlayback from "./useFeedPlayback";
 import UserAvatar from "./UserAvatar";
 import { useState, useEffect, useRef } from "react";
 import type { Post, PostComment, User } from "../types";
@@ -13,6 +14,7 @@ interface FeedViewProps {
 }
 
 export default function FeedView({ currentUser,onChat }: FeedViewProps) {
+  const feedRoot = useFeedPlayback();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
@@ -222,7 +224,7 @@ export default function FeedView({ currentUser,onChat }: FeedViewProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 space-y-6">
+    <div ref={feedRoot} className="mx-auto w-full max-w-2xl px-4 space-y-6">
       {/* Top Banner & Post Creator Action */}
       <div className="card-glow flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-red-900/40 bg-neutral-950 p-5 shadow-lg">
         <div>
