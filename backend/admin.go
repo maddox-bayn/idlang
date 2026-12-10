@@ -55,8 +55,7 @@ func promoteAdmin(database *sql.DB, email string) error {
 	if err != nil || count != 1 {
 		return errors.New("no active registered account found for that email")
 	}
-	_, err = tx.Exec(`INSERT OR IGNORE INTO first_admin(singleton,user_id)
-SELECT 1, MIN(id) FROM users WHERE role='admin' HAVING COUNT(*)=1`)
+	_, err = tx.Exec(assignSoleAdmin)
 	if err != nil {
 		return err
 	}

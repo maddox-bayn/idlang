@@ -73,6 +73,12 @@ func tursoSchemaError(err error) error {
 		for i := 1; i <= len(migrations); i++ {
 			if strings.HasPrefix(message, fmt.Sprintf("failed to run migrations: migration %d:", i)) {
 				stage = fmt.Sprintf("migration %d", i)
+				for _, operation := range []string{"create first_admin", "assign sole admin"} {
+					if strings.HasPrefix(message, "failed to run migrations: "+stage+": "+operation+":") {
+						stage += " (" + operation + ")"
+						break
+					}
+				}
 			}
 			if strings.HasPrefix(message, fmt.Sprintf("failed to run migrations: set user_version %d:", i)) {
 				stage = fmt.Sprintf("record migration %d", i)

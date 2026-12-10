@@ -143,3 +143,54 @@ func TestRemoteLedgerImportsExistingSQLiteVersion(t *testing.T) {
 		t.Fatalf("version=%d count=%d, want version=%d count=%d", version, count, expectedVersion, expectedCount)
 	}
 }
+
+func TestVersion17FirstAdminRecovery(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		admins   int
+		existing string
+		want     string
+	}{
+		{"zero", 0, "", ""}, {"one", 1, "", "a"}, {"several", 2, "", ""}, {"preserve", 1, "original", "original"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "v17.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer database.Close()
+			exec := func(q string, args ...any) {
+				t.Helper()
+				if _, err := database.Exec(q, args...); err != nil {
+					t.Fatal(err)
+				}
+			}
+			exec("CREATE TABLE idlang_schema_migrations(version INTEGER PRIMARY KEY)")
+			exec("INSERT INTO idlang_schema_migrations VALUES(17)")
+			exec("CREATE TABLE users(id TEXT PRIMARY KEY,role TEXT)")
+			exec("CREATE TABLE first_admin(singleton INTEGER PRIMARY KEY,user_id TEXT NOT NULL)")
+			for i, id := range []string{"a", "b"} {
+				if i < tc.admins {
+					exec("INSERT INTO users VALUES(?,'admin')", id)
+				}
+			}
+			if tc.existing != "" {
+				exec("INSERT INTO first_admin VALUES(1,?)", tc.existing)
+			}
+			for i := 0; i < 2; i++ {
+				if err := runMigrationsWithLedger(database, true); err != nil {
+					t.Fatal(err)
+				}
+				var got string
+				var recorded int
+				if err := database.QueryRow("SELECT COALESCE((SELECT user_id FROM first_admin WHERE singleton=1),''),(SELECT COUNT(*) FROM idlang_schema_migrations WHERE version=18)").Scan(&got, &recorded); err != nil || got != tc.want || recorded != 1 {
+					t.Fatalf("owner=%q recorded=%d err=%v", got, recorded, err)
+				}
+				// Simulate loss of the ledger acknowledgement after the write committed.
+				if i == 0 {
+					exec("DELETE FROM idlang_schema_migrations WHERE version=18")
+				}
+			}
+		})
+	}
+}
