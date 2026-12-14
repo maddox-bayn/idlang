@@ -16,12 +16,24 @@ import {
   fetchConnectionsList,
 } from "./api/socialClient";
 
+function invitedProfile() {
+  const id = new URLSearchParams(location.search).get("invite");
+  return id && /^[a-zA-Z0-9_-]{1,100}$/.test(id) ? id : null;
+}
+
 function requestedTab(): Tab {
   const view = new URLSearchParams(window.location.search).get("view");
   return view === "feed" || view === "library" || view === "learn" || view === "messages" ? view : "translate";
 }
 
 export default function App() {
+  const [invite, setInvite] = useState(invitedProfile);
+  function dismissInvite() {
+    const url = new URL(location.href);
+    url.searchParams.delete("invite");
+    window.history.replaceState(window.history.state, "", url);
+    setInvite(null);
+  }
   const [requestedView, setRequestedView] = useState<Tab>(requestedTab);
   const [peer, setPeer] = useState(() => new URLSearchParams(location.search).get("peer") || "");
   function selectTab(view: Tab, peerId = "") {
@@ -34,7 +46,7 @@ export default function App() {
     setRequestedView(view);
   }
   useEffect(() => {
-    const onBack = () => { setRequestedView(requestedTab()); setPeer(new URLSearchParams(location.search).get("peer") || ""); };
+    const onBack = () => { setInvite(invitedProfile()); setRequestedView(requestedTab()); setPeer(new URLSearchParams(location.search).get("peer") || ""); };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);
@@ -85,6 +97,13 @@ export default function App() {
   useEffect(() => {
     refreshCurrentUser();
   }, []);
+
+  useEffect(() => {
+    if (invite && currentUser && !showAuthModal) {
+      setSelectedProfileUserId(invite);
+      dismissInvite();
+    }
+  }, [invite, currentUser, showAuthModal]);
 
   const handleLogout = async () => {
     try {
@@ -212,6 +231,17 @@ export default function App() {
 
       {/* Main Content */}
       <main id="main-content" tabIndex={-1} className="flex-1 pt-8 pb-28 lg:pb-8">
+        {invite && !loadingAuth && !currentUser && (
+          <section aria-label="Connection invitation" className="mx-auto mb-6 max-w-xl space-y-3 rounded-xl border border-red-900 bg-neutral-950 p-5 text-red-100">
+            <h2 className="font-heading text-lg font-semibold">You’re invited to connect on Idlang</h2>
+            <p className="text-sm text-neutral-300">Sign in or create an account to view the profile and decide whether to connect.</p>
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <button className="rounded-lg bg-red-800 px-4 py-2" onClick={() => openAuth("login")}>Sign in to view profile</button>
+              <button className="rounded-lg border border-red-800 px-4 py-2" onClick={() => openAuth("signup")}>Create account</button>
+              <button className="underline" onClick={dismissInvite}>Dismiss</button>
+            </div>
+          </section>
+        )}
         <Suspense fallback={<p role="status" className="p-6 text-center text-neutral-300">Loading section…</p>}>
         {currentUser && activeTab === "feed" && <FeedView onChat={id => selectTab("messages",id)} currentUser={effectiveUser} />}
         {activeTab === "library" && <LibraryView key={effectiveUser.id} currentUser={effectiveUser} />}
