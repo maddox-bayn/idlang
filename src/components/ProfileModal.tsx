@@ -1,3 +1,4 @@
+import ProfileInvite from "./ProfileInvite";
 import UserAvatar from "./UserAvatar";
 import { useState, useEffect, useRef } from "react";
 import type { ProfileResponse } from "../types";
@@ -192,6 +193,7 @@ export default function ProfileModal({
             </span>
           </div>
           <button
+            aria-label="Close profile"
             onClick={onClose}
             className="rounded p-1 text-red-400 hover:bg-red-900/30 hover:text-red-200 transition-colors"
           >
@@ -353,6 +355,8 @@ export default function ProfileModal({
               </div>
             </div>
 
+            {profile.is_owner && !isEditing && <ProfileInvite userId={profile.user.id} />}
+
             {connectionError && (
               <div role="alert" className="rounded-lg border border-red-700 bg-red-950/50 px-3 py-2 text-xs text-red-200">
                 {connectionError}
@@ -477,7 +481,7 @@ export default function ProfileModal({
               </p>
             </div>
 
-            {/* Gamified Fluency & Educational Matrix Box */}
+            {profile.learning_profile && (
             <div className="rounded-xl border border-red-900/40 bg-neutral-900/70 p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-red-900/30 pb-3">
                 <div>
@@ -516,51 +520,51 @@ export default function ProfileModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div
                     className={`flex items-center gap-2 rounded border p-2 ${
-                      profile.learning_profile.completed_tracks.includes("track_1_greetings")
+                      profile.learning_profile.completed_tracks?.includes("track_1_greetings")
                         ? "border-green-800/60 bg-green-950/20 text-green-300"
                         : "border-neutral-800 bg-neutral-900/40 text-neutral-500"
                     }`}
                   >
-                    <span>{profile.learning_profile.completed_tracks.includes("track_1_greetings") ? "✅" : "🔒"}</span>
+                    <span>{profile.learning_profile.completed_tracks?.includes("track_1_greetings") ? "✅" : "🔒"}</span>
                     <span>1. Daily Greetings</span>
                   </div>
 
                   <div
                     className={`flex items-center gap-2 rounded border p-2 ${
-                      profile.learning_profile.completed_tracks.includes("track_2_numbers")
+                      profile.learning_profile.completed_tracks?.includes("track_2_numbers")
                         ? "border-green-800/60 bg-green-950/20 text-green-300"
                         : "border-neutral-800 bg-neutral-900/40 text-neutral-500"
                     }`}
                   >
-                    <span>{profile.learning_profile.completed_tracks.includes("track_2_numbers") ? "✅" : "🔒"}</span>
+                    <span>{profile.learning_profile.completed_tracks?.includes("track_2_numbers") ? "✅" : "🔒"}</span>
                     <span>2. Numerical Quantifiers</span>
                   </div>
 
                   <div
                     className={`flex items-center gap-2 rounded border p-2 ${
-                      profile.learning_profile.completed_tracks.includes("track_3_idioms")
+                      profile.learning_profile.completed_tracks?.includes("track_3_idioms")
                         ? "border-green-800/60 bg-green-950/20 text-green-300"
                         : "border-neutral-800 bg-neutral-900/40 text-neutral-500"
                     }`}
                   >
-                    <span>{profile.learning_profile.completed_tracks.includes("track_3_idioms") ? "✅" : "🔒"}</span>
+                    <span>{profile.learning_profile.completed_tracks?.includes("track_3_idioms") ? "✅" : "🔒"}</span>
                     <span>3. Proverbial Idioms</span>
                   </div>
 
                   <div
                     className={`flex items-center gap-2 rounded border p-2 ${
-                      profile.learning_profile.completed_tracks.includes("track_4_folktales")
+                      profile.learning_profile.completed_tracks?.includes("track_4_folktales")
                         ? "border-green-800/60 bg-green-950/20 text-green-300"
                         : "border-neutral-800 bg-neutral-900/40 text-neutral-500"
                     }`}
                   >
-                    <span>{profile.learning_profile.completed_tracks.includes("track_4_folktales") ? "✅" : "🔒"}</span>
+                    <span>{profile.learning_profile.completed_tracks?.includes("track_4_folktales") ? "✅" : "🔒"}</span>
                     <span>4. Cultural Folktales</span>
                   </div>
                 </div>
               </div>
             </div>
-
+            )}
           </div>
         ) : <p role="alert" className="py-6 text-red-300">{profileError || "Could not load this profile."}</p>}
       </div>

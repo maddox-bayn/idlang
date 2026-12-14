@@ -170,7 +170,7 @@ export interface ProfileResponse {
   is_owner: boolean;
   connection_status: ConnectionStatus;
   connection_direction?: string;
-  learning_profile: LearningProfile;
+  learning_profile: LearningProfile | null;
   posts: Post[];
   connection_count: number;
 }
