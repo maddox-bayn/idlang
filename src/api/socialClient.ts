@@ -358,13 +358,25 @@ export async function sendMessage(_senderId: string, receiverId: string, body: s
   });
 }
 
-export async function fetchBooks(query = "", kind = ""): Promise<Book[]> {
+export async function fetchBooks(query = "", kind = "", shelf = "", page = 1) {
   const params = new URLSearchParams();
   if (query.trim()) params.set("q", query.trim());
   if (kind) params.set("kind", kind);
+  if (shelf) params.set("shelf", shelf);
+  if (page > 1) params.set("page", String(page));
   const suffix = params.size ? `?${params}` : "";
-  const data = await requestJSON<{ items?: Book[] }>(`/api/library${suffix}`);
-  return data.items || [];
+  const data = await requestJSON<{ items?: Book[]; total: number; limit: number; platform_percent?: number; seller_linked?: boolean }>(`/api/library${suffix}`);
+  return { fee: data.platform_percent || 0, linked: !!data.seller_linked, books: data.items || [], pages: Math.ceil(data.total / (data.limit || 24)) };
+}
+
+export function startPurchase(id: string) {
+  return requestJSON<{url: string; state: string}>("/api/store/checkout", {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id})
+  }, 18000);
+}
+
+export function verifyPurchase(reference: string) {
+  return requestJSON<{state: string}>(`/api/store/verify?reference=${encodeURIComponent(reference)}`, {method: "POST"}, 18000);
 }
 
 export async function createBook(book: {
@@ -372,6 +384,9 @@ export async function createBook(book: {
   author: string;
   description?: string;
   book_file?: File;
+  price_kobo?: number;
+  sample_text?: string;
+  rights?: boolean;
   license: string;
   kind?: string;
   language?: string;
@@ -390,6 +405,11 @@ export async function createBook(book: {
   form.append("kind", book.kind || "book");
   form.append("language", book.language || "idoma");
   form.append("license", book.license);
+  if (book.price_kobo) {
+    form.append("price_kobo", String(book.price_kobo));
+    form.append("sample_text", book.sample_text || "");
+    if (book.rights) form.append("rights", "yes");
+  }
   if (book.dialect) form.append("dialect", book.dialect);
   if (book.source_url) form.append("source_url", book.source_url);
   if (book.consent_note) form.append("consent_note", book.consent_note);

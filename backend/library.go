@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -107,6 +108,7 @@ func handleLibrary(w http.ResponseWriter, r *http.Request) {
 }
 
 func listLibrary(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	page, _ := parseIntParam(r.URL.Query().Get("page"), 1)
 	if page < 1 {
 		page = 1
@@ -138,6 +140,19 @@ func listLibrary(w http.ResponseWriter, r *http.Request) {
 		where = append(where, "status = 'published'")
 	}
 
+	uid := readerID(viewer)
+	switch r.URL.Query().Get("shelf") {
+	case "free":
+		where = append(where, "price_kobo=0")
+	case "paid":
+		where = append(where, "price_kobo>0")
+	case "purchased":
+		where = append(where, ownedSQL)
+		args = append(args, uid)
+	case "seller":
+		where = []string{"uploaded_by=? AND status!='removed'"}
+		args = []any{uid}
+	}
 	if kind := r.URL.Query().Get("kind"); kind != "" {
 		if allowedKinds[kind] {
 			where = append(where, "kind = ?")
@@ -178,10 +193,13 @@ func listLibrary(w http.ResponseWriter, r *http.Request) {
 	query := `
 		SELECT id, title, author, uploaded_by, description, kind, language, dialect,
 		       license, source_url, consent_note, mime, size_bytes, status,
-		       file_key != '', created_at, updated_at
+		       file_key != '', created_at, updated_at, price_kobo,sample_text,` + ownedSQL + `,
+ (SELECT count(*) FROM book_orders o WHERE o.book_id=library_items.id AND o.seller=? AND o.state='paid'),
+ (SELECT COALESCE(sum(amount-fee),0) FROM book_orders o WHERE o.book_id=library_items.id AND o.seller=? AND o.state='paid')
 		FROM library_items ` + whereSQL + `
 		ORDER BY created_at DESC, id DESC
 		LIMIT ? OFFSET ?`
+	args = append([]any{uid, uid, uid}, args...)
 	args = append(args, limit, offset)
 
 	rows, err := db.QueryContext(r.Context(), query, args...)
@@ -200,6 +218,7 @@ func listLibrary(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "Could not load the library.")
 			return
 		}
+		item.protect(viewer)
 		items = append(items, *item)
 	}
 
@@ -209,7 +228,12 @@ func listLibrary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_, pct, linked := sellerTerms(uid)
+	if pct < 1 || pct >= 100 {
+		pct = 0
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
+		"platform_percent": pct, "seller_linked": linked,
 		"items": items, "total": total, "page": page, "limit": limit,
 	})
 }
@@ -301,6 +325,17 @@ func createLibraryItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var price int64
+	sample := truncate(strings.TrimSpace(r.FormValue("sample_text")), 3000)
+	if raw := r.FormValue("price_kobo"); raw != "" && raw != "0" {
+		price, err = strconv.ParseInt(raw, 10, 64)
+		if err != nil || price < 10000 || price > 100000000 || kind != "book" || license != "all-rights-reserved" || r.FormValue("rights") != "yes" || sample == "" || description == "" || (mime != "application/pdf" && mime != "application/epub+zip" && !strings.HasPrefix(mime, "text/plain")) {
+			writeError(w, 400, "Paid books require a description, sample, selling rights, PDF, EPUB or text, and a price of ₦100 to ₦1,000,000.")
+			return
+		}
+		sourceURL = ""
+		consentNote = "Seller confirmed distribution rights."
+	}
 	id := uuid.New().String()
 	key := "db-" + id + ext
 	contentText, err := extractText(data, mime)
@@ -310,7 +345,7 @@ func createLibraryItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	status := "draft"
-	if canCurate(viewer) {
+	if canCurate(viewer) && price == 0 {
 		status = "published"
 	}
 
@@ -324,11 +359,11 @@ func createLibraryItem(w http.ResponseWriter, r *http.Request) {
 		INSERT INTO library_items
 			(id, title, author, uploaded_by, file_url, description, kind, language, dialect,
 			 license, source_url, consent_note, file_key, mime, size_bytes, sha256,
-			 content_text, status, reviewed_by, updated_at)
-		VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			 content_text, status, reviewed_by, updated_at,price_kobo,sample_text)
+		VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, id, title, author, viewer.ID, description, kind, language, dialect,
 		license, sourceURL, consentNote, key, mime, len(data), sha256Hex(data),
-		contentText, status, nullableReviewer(viewer, status), time.Now()); err != nil {
+		contentText, status, nullableReviewer(viewer, status), time.Now(), price, sample); err != nil {
 		log.Printf("library insert failed: %v", err)
 		writeError(w, http.StatusInternalServerError, "Could not save the record.")
 		return
@@ -344,6 +379,9 @@ func createLibraryItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if price > 0 {
+		contentText = sample
+	}
 	if err := indexLibraryItem(db, id, title, author, description, contentText); err != nil {
 		log.Printf("library index failed: %v", err)
 	}
@@ -366,6 +404,7 @@ func nullableReviewer(u *User, status string) any {
 // handleLibraryByID routes /api/library/{id}, /api/library/{id}/file and
 // /api/library/{id}/status.
 func handleLibraryByID(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/library/"), "/")
 	if rest == "" {
 		handleLibrary(w, r)
@@ -402,9 +441,9 @@ func getLibraryItem(id string, viewer *User) (*LibraryItem, error) {
 	row := db.QueryRow(`
 		SELECT id, title, author, uploaded_by, description, kind, language, dialect,
 		       license, source_url, consent_note, mime, size_bytes, status,
-		       file_key != '', content_text, created_at, updated_at
+		       file_key != '', content_text, created_at, updated_at,price_kobo,sample_text,`+ownedSQL+`
 		FROM library_items WHERE id = ?
-	`, id)
+	`, readerID(viewer), id)
 
 	var (
 		item                   LibraryItem
@@ -415,7 +454,7 @@ func getLibraryItem(id string, viewer *User) (*LibraryItem, error) {
 		&item.ID, &item.Title, &item.Author, &item.UploadedBy, &item.Description,
 		&item.Kind, &item.Language, &item.Dialect, &item.License, &item.SourceURL,
 		&item.ConsentNote, &item.Mime, &item.SizeBytes, &item.Status, &item.HasFile,
-		&contentText, &createdStr, &updatedStr,
+		&contentText, &createdStr, &updatedStr, &item.Price, &item.Sample, &item.Owned,
 	); err != nil {
 		return nil, err
 	}
@@ -435,6 +474,7 @@ func getLibraryItem(id string, viewer *User) (*LibraryItem, error) {
 	}
 	item.CreatedAt = parseDBTime(createdStr.String)
 	item.UpdatedAt = parseDBTime(updatedStr.String)
+	item.protect(viewer)
 	return &item, nil
 }
 
@@ -447,7 +487,7 @@ func scanLibraryItem(rows *sql.Rows) (*LibraryItem, error) {
 		&item.ID, &item.Title, &item.Author, &item.UploadedBy, &item.Description,
 		&item.Kind, &item.Language, &item.Dialect, &item.License, &item.SourceURL,
 		&item.ConsentNote, &item.Mime, &item.SizeBytes, &item.Status, &item.HasFile,
-		&createdStr, &updatedStr,
+		&createdStr, &updatedStr, &item.Price, &item.Sample, &item.Owned, &item.Sales, &item.Earnings,
 	)
 	if err != nil {
 		return nil, err
@@ -477,6 +517,10 @@ func serveLibraryFile(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
+	if item.Locked {
+		writeError(w, 403, "Purchase this book to read it.")
+		return
+	}
 	var key string
 	if err := db.QueryRow(`SELECT file_key FROM library_items WHERE id = ?`, id).Scan(&key); err != nil || key == "" {
 		writeError(w, http.StatusNotFound, "No file is attached to this record.")
@@ -548,6 +592,23 @@ func updateLibraryStatus(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
+	if req.Status == "published" {
+		item, err := getLibraryItem(id, viewer)
+		if err != nil {
+			writeError(w, 404, "Book not found.")
+			return
+		}
+		if item.Price > 0 {
+			if item.UploadedBy == viewer.ID {
+				writeError(w, 403, "Another reviewer must approve your book.")
+				return
+			}
+			if _, _, ok := sellerTerms(item.UploadedBy); !ok {
+				writeError(w, 409, "Link this seller to a verified Paystack subaccount before publishing.")
+				return
+			}
+		}
+	}
 	res, err := db.ExecContext(r.Context(), `
 		UPDATE library_items SET status = ?, reviewed_by = ?, updated_at = ? WHERE id = ? AND (? = '' OR status = ?)
 	`, req.Status, viewer.ID, time.Now(), id, req.From, req.From)
@@ -762,7 +823,7 @@ func handleBooks(w http.ResponseWriter, r *http.Request) {
 			SELECT id, title, author, uploaded_by,
 			       CASE WHEN file_key != '' THEN '/api/library/' || id || '/file' ELSE COALESCE(file_url, '') END,
 			       COALESCE(description, ''), created_at
-			FROM library_items WHERE status = 'published'
+			FROM library_items WHERE status = 'published' AND price_kobo=0
 			ORDER BY created_at DESC
 		`)
 		if err != nil {

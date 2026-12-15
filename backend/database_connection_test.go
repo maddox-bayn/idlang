@@ -168,6 +168,7 @@ func TestVersion17FirstAdminRecovery(t *testing.T) {
 			exec("CREATE TABLE idlang_schema_migrations(version INTEGER PRIMARY KEY)")
 			exec("INSERT INTO idlang_schema_migrations VALUES(17)")
 			exec("CREATE TABLE users(id TEXT PRIMARY KEY,role TEXT)")
+			exec("CREATE TABLE library_items(id TEXT PRIMARY KEY)")
 			exec("CREATE TABLE first_admin(singleton INTEGER PRIMARY KEY,user_id TEXT NOT NULL)")
 			for i, id := range []string{"a", "b"} {
 				if i < tc.admins {
@@ -188,7 +189,7 @@ func TestVersion17FirstAdminRecovery(t *testing.T) {
 				}
 				// Simulate loss of the ledger acknowledgement after the write committed.
 				if i == 0 {
-					exec("DELETE FROM idlang_schema_migrations WHERE version=18")
+					exec("DELETE FROM idlang_schema_migrations WHERE version>=18")
 				}
 			}
 		})

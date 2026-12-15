@@ -114,6 +114,13 @@ type LearningTrack struct {
 // migration 3 renames the table and adds the provenance columns a heritage
 // archive actually needs.
 type LibraryItem struct {
+	Price    int64  `json:"price_kobo"`
+	Sample   string `json:"sample_text,omitempty"`
+	Owned    bool   `json:"owned,omitempty"`
+	Locked   bool   `json:"locked,omitempty"`
+	Sales    int64  `json:"sales,omitempty"`
+	Earnings int64  `json:"earnings_kobo,omitempty"`
+
 	ID          string    `json:"id"`
 	Title       string    `json:"title"`
 	Author      string    `json:"author"`
@@ -252,6 +259,7 @@ var migrations = []migrationFunc{
 	migrateMessageActions,
 	migrateCorrections,
 	migrateFirstAdmin,
+	migrateBookstore,
 }
 
 func runMigrations(database *sql.DB) error {

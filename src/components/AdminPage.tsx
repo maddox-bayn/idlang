@@ -125,7 +125,12 @@ export default function AdminPage() {
         {section === "library" && <section className="space-y-4"><h2 className="font-heading text-xl">Library submissions</h2>
           <label>Document status <select className="bg-neutral-950" value={libraryStatus} onChange={e=>{setLibraryStatus(e.target.value);setDrafts([]);setDraftPage(1);}}>{["draft","published","rejected","removed"].map(s=><option key={s}>{s}</option>)}</select></label>
           {!busy && !error && !drafts.length && <p className="text-neutral-400">No documents on this page.</p>}
-          {drafts.map(book => <article key={book.id} className="rounded-xl border border-red-900/40 bg-neutral-950 p-5 space-y-3"><h3 className="font-heading text-lg">{book.title}</h3><p className="text-sm text-neutral-400">{book.author} · {book.license}</p><p className="text-sm">{book.description}</p><div className="flex flex-wrap gap-3"><a className={button} href={libraryFileURL(book, true)} target="_blank" rel="noreferrer">Review document</a>{libraryStatus==="draft" && <><button className={button} disabled={busy} onClick={() => review(book.id, "published")}>Publish</button><button className={button} disabled={busy} onClick={() => review(book.id, "rejected")}>Reject</button></>}
+          {drafts.map(book => <article key={book.id} className="rounded-xl border border-red-900/40 bg-neutral-950 p-5 space-y-3"><h3 className="font-heading text-lg">{book.title}</h3><p className="text-sm text-neutral-400">{book.author} · {book.license}</p>
+            {!!book.price_kobo && <div className="rounded-lg border border-amber-700 p-3 text-sm">
+              <p>₦{(book.price_kobo/100).toLocaleString("en-NG")} · Seller ID {book.uploaded_by}</p>
+              <p>Confirm selling rights and payout details before publishing.</p>
+              <p className="whitespace-pre-wrap break-words">Sample: {book.sample_text}</p>
+            </div>}<p className="text-sm">{book.description}</p><div className="flex flex-wrap gap-3"><a className={button} href={libraryFileURL(book, true)} target="_blank" rel="noreferrer">Review document</a>{libraryStatus==="draft" && <><button className={button} disabled={busy} onClick={() => review(book.id, "published")}>Publish</button><button className={button} disabled={busy} onClick={() => review(book.id, "rejected")}>Reject</button></>}
             {libraryStatus!=="removed" && <button className={button} disabled={busy} onClick={async()=>{
               if(!window.confirm(`Remove “${book.title}” from the library and disable reader downloads?`)) return;
               setBusy(true);setError(null);

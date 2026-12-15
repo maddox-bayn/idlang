@@ -279,6 +279,9 @@ func main() {
 
 	// --- E-Library. Files are streamed through a handler, never a static
 	// FileServer, so type, disposition and visibility are controlled. ---
+	mux.HandleFunc("/api/store/checkout", requireAuth(bookCheckout))
+	mux.HandleFunc("/api/store/verify", requireAuth(bookVerify))
+	mux.HandleFunc("/api/store/webhook", bookWebhook)
 	mux.HandleFunc("/api/library", withUser(handleLibrary))
 	mux.HandleFunc("/api/library/", withUser(handleLibraryByID))
 	mux.HandleFunc("/api/books", withUser(handleBooks))
