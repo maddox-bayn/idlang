@@ -244,7 +244,7 @@ export default function App() {
         )}
         <Suspense fallback={<p role="status" className="p-6 text-center text-neutral-300">Loading section…</p>}>
         {currentUser && activeTab === "feed" && <FeedView onChat={id => selectTab("messages",id)} currentUser={effectiveUser} />}
-        {activeTab === "library" && <LibraryView key={effectiveUser.id} currentUser={effectiveUser} />}
+        {activeTab === "library" && <LibraryView onSignIn={() => openAuth("login")} key={effectiveUser.id} currentUser={effectiveUser} />}
         {currentUser && activeTab === "learn" && <LearnView currentUser={effectiveUser} />}
         {currentUser && activeTab === "messages" && <MessagesView peer={peer} selectPeer={id => selectTab("messages",id)} currentUser={effectiveUser} />}
         {activeTab === "translate" && <TranslateView isAuthenticated={!!currentUser} authLoading={loadingAuth} onRequireAuth={() => openAuth("login")} />}

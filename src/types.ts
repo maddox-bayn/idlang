@@ -127,6 +127,12 @@ export interface DirectMessage {
 }
 
 export interface Book {
+  price_kobo?: number;
+  sample_text?: string;
+  locked?: boolean;
+  owned?: boolean;
+  sales?: number;
+  earnings_kobo?: number;
   id: string;
   title: string;
   author: string;
